@@ -36,7 +36,7 @@ export class AuthRealtimeService {
 
   private synchronizeSessionOutcome(updatedUser: UserBase): Observable<ApprovalWatchOutcome> {
     if (updatedUser.status === UserStatus.REJECTED) {
-      this.authStore.updateAuthState(null, null);
+      this.authStore.updateAuthState(this.authStore.token(), updatedUser);
       return of({
         status: 'REJECTED',
         reason: updatedUser.reason || 'Registration onboarding credentials rejected.',
