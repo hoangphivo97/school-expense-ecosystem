@@ -307,7 +307,7 @@
       gap: 14px;
 
       &:not(:last-child) .step-detail {
-        padding-bottom: 16px;
+        padding-bottom: 10px;
       }
 
       .step-track {
@@ -399,6 +399,7 @@
       display: flex;
       align-items: stretch;
       gap: 14px;
+      padding-left: 6px;
 
       .gate-track {
         display: flex;
@@ -429,8 +430,8 @@
       .gate-pill {
         flex: 1;
         align-self: flex-start;
-        margin-bottom: 14px;
-        padding: 6px 12px;
+        margin-bottom: 10px;
+        padding: 5px 12px;
         border-radius: 7px;
         background-color: var(--status-info-bg);
         border: 1px dashed var(--status-info-border);
