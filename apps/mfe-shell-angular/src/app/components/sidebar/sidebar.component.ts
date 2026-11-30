@@ -133,7 +133,6 @@ export class SidebarComponent implements OnInit {
   ngOnInit(): void {
     this.getUrlAndActiveSidebar();
     this.setActiveItemByUrl(this.router.url);
-    // console.log(this.filteredNavItems())
   }
 
   getUrlAndActiveSidebar() {

@@ -1,6 +1,8 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { activeUserGuard, authGuard, rolesGuard } from '@school-expense-ecosystem/auth/guards-frontend';
-import { Role } from '@school-expense-ecosystem/shared/types';
+import { AuthSignalStore } from '@school-expense-ecosystem/shared/data-access';
+import { Role, UserStatus } from '@school-expense-ecosystem/shared/types';
 
 export const routes: Routes = [
   {
@@ -14,7 +16,7 @@ export const routes: Routes = [
     ]
   },
   {
-    path: 'project-overview',
+    path: 'overview',
     loadComponent: () =>
       import('@school-expense-ecosystem/dashboard/features').then((m) => m.ProjectOverview),
   },

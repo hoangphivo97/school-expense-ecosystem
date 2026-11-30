@@ -124,7 +124,7 @@ export class LoginComponent {
 
   /** Navigates to the public architectural showcase page. */
   navigateToOverview(): void {
-    this.router.navigate(['/project-overview']);
+    this.router.navigate(['/overview']);
   }
 
   /** Executes Google Workspace OAuth authentication flow. */
