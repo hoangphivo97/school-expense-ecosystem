@@ -34,6 +34,11 @@
   "onboarding": {
     "title": "Account Onboarding",
     "description": "Please complete your profile information below to continue. This information will be reviewed by the administration before your account is activated.",
+    "steps": {
+      "profile": "Profile Setup",
+      "approval": "Admin Verification",
+      "rejected": "Registration Status"
+    },
     "fields": {
       "fullName": {
         "label": "Full Name",
