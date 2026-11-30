@@ -8,8 +8,8 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 28px;
-    padding: 24px 48px 28px;
+    gap: 20px;
+    padding: 24px 36px 24px;
     background-color: var(--bg-primary);
     background-image:
       radial-gradient(
@@ -36,7 +36,7 @@
       justify-content: space-between;
       gap: 12px;
       width: 100%;
-      max-width: 560px;
+      max-width: 840px;
       margin: 0 auto;
 
       .brand-lockup {
@@ -84,11 +84,11 @@
 
     .panel-inner {
       width: 100%;
-      max-width: 560px;
+      max-width: 840px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 20px;
     }
 
     .case-study-badge {
@@ -115,27 +115,27 @@
 
     .showcase-title {
       margin: 0;
-      font-size: 1.95rem;
+      font-size: 1.8rem;
       font-weight: 800;
-      line-height: 1.22;
+      line-height: 1.25;
       letter-spacing: -0.025em;
       color: var(--text-primary);
 
       @media (max-width: 600px) {
-        font-size: 1.55rem;
+        font-size: 1.45rem;
       }
     }
 
     .showcase-subtitle {
       margin: 0;
-      font-size: 0.92rem;
-      line-height: 1.6;
+      font-size: 0.9rem;
+      line-height: 1.55;
       color: var(--text-secondary);
     }
 
     .panel-footer-metrics {
       width: 100%;
-      max-width: 560px;
+      max-width: 840px;
       margin: 0 auto;
       padding-top: 14px;
       border-top: 1px dashed var(--border-color);
@@ -163,15 +163,26 @@
     }
   }
 
+  .guide-cards-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+
+    @media (min-width: 1480px) {
+      grid-template-columns: 1.05fr 1fr;
+      align-items: stretch;
+    }
+  }
+
   .guide-card {
-    padding: 18px 20px;
+    padding: 20px 22px;
     border-radius: 14px;
     background-color: var(--bg-secondary);
     border: 1px solid var(--border-color);
     box-shadow: 0 4px 14px color-mix(in srgb, var(--text-primary) 5%, transparent);
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
 
     .guide-card-header {
       display: flex;
@@ -194,29 +205,31 @@
     }
 
     .jit-subtitle {
-      margin: -4px 0 0;
-      font-size: 0.81rem;
-      line-height: 1.5;
+      margin: -2px 0 2px;
+      font-size: 0.82rem;
+      line-height: 1.55;
       color: var(--text-secondary);
     }
 
     .onboarding-steps-grid {
+      flex: 1;
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
+      gap: 12px;
 
       @media (max-width: 560px) {
         grid-template-columns: 1fr;
       }
 
       .onboarding-step-item {
-        padding: 11px 12px;
+        padding: 13px 14px;
         border-radius: 10px;
         background-color: var(--bg-primary);
         border: 1px solid var(--border-color);
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        justify-content: center;
+        gap: 6px;
         transition: border-color 0.2s ease;
 
         &:hover {
@@ -283,8 +296,10 @@
 
   /* Vertical approval pipeline timeline */
   .pipeline-list {
+    flex: 1;
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
 
     .pipeline-step {
       display: flex;
@@ -292,7 +307,7 @@
       gap: 14px;
 
       &:not(:last-child) .step-detail {
-        padding-bottom: 14px;
+        padding-bottom: 16px;
       }
 
       .step-track {
@@ -339,7 +354,7 @@
       .step-detail {
         display: flex;
         flex-direction: column;
-        gap: 3px;
+        gap: 5px;
         flex: 1;
 
         .step-title-row {
@@ -374,7 +389,7 @@
 
         > span {
           font-size: 0.8rem;
-          line-height: 1.45;
+          line-height: 1.52;
           color: var(--text-secondary);
         }
       }
@@ -414,8 +429,8 @@
       .gate-pill {
         flex: 1;
         align-self: flex-start;
-        margin-bottom: 12px;
-        padding: 5px 10px;
+        margin-bottom: 14px;
+        padding: 6px 12px;
         border-radius: 7px;
         background-color: var(--status-info-bg);
         border: 1px dashed var(--status-info-border);
@@ -430,7 +445,7 @@
   /* Public architecture dossier gateway banner */
   .dossier-gateway-card {
     width: 100%;
-    padding: 15px 18px;
+    padding: 15px 20px;
     border-radius: 14px;
     background: linear-gradient(
       135deg,
