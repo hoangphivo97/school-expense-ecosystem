@@ -17,6 +17,7 @@ export interface OnboardingData {
   userCode: string;
   dateOfBirth: string;
   facultyId: FacultyId;
+  userType: UserType;
 }
 
 export interface IAuthIdentityCheck {

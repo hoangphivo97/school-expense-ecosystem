@@ -1,93 +1,119 @@
-<div class="onboarding-wrapper min-vh-100 d-flex align-items-center justify-content-center p-4"
+<div class="onboarding-wrapper d-flex align-items-center justify-content-center p-4"
     *transloco="let t; prefix: 'auth.onboarding'">
 
     <div class="onboarding-card w-100 rounded-4 p-4 p-sm-5">
 
-        <div class="text-center mb-4">
-            <h2 class="h4 fw-bold onboarding-title mb-2">{{ t('title') }}</h2>
-            <p class="onboarding-subtitle small mb-0">{{ t('description') }}</p>
-        </div>
+        <mat-stepper [selectedIndex]="facade.currentStepIndex()" class="bg-transparent mb-2"
+            (selectionChange)="onStepSelectionChange($event)">
 
-        <form [formGroup]="onboardingForm" (ngSubmit)="onSubmit()">
+            <!-- STEP 1: Profile Setup (ONBOARDING / DRAFT) -->
+            <mat-step [label]="t('steps.profile')"
+                [completed]="facade.currentStepIndex() > wizardStepEnum.PROFILE_SETUP">
 
-            <div class="mb-3">
-                <mat-form-field appearance="outline" class="w-100">
-                    <mat-label>{{ t('fields.fullName.label') }}</mat-label>
-                    <input matInput formControlName="fullName"
-                        placeholder="English, Unaccented Vietnamese or Traditional Chinese" maxlength="50">
-                    <mat-error>
-                        {{ onboardingForm.get('fullName')?.errors | formError:{
-                        required: t('fields.fullName.errors.required'),
-                        pattern: t('fields.fullName.errors.pattern')
-                        } }}
-                    </mat-error>
-                </mat-form-field>
-            </div>
+                <div class="text-center my-4">
+                    <h2 class="h4 fw-bold onboarding-title mb-2">{{ t('title') }}</h2>
+                    <p class="onboarding-subtitle small mb-0">{{ t('description') }}</p>
+                </div>
 
-            <div class="mb-3">
-                <mat-form-field appearance="outline" class="w-100">
-                    <mat-label>{{ t('fields.faculty.label') }}</mat-label>
-                    <mat-select formControlName="facultyId">
-                        @if (isFacultiesLoading()) {
-                            <mat-option disabled>
-                                <mat-spinner diameter="18" class="me-2 d-inline-block align-middle"></mat-spinner>
-                            </mat-option>
-                        } @else {
-                            @for (opt of facultyOptions(); track opt.value) {
+                <form [formGroup]="onboardingForm" (ngSubmit)="onSubmit()">
+
+                    <div class="mb-3">
+                        <mat-form-field appearance="outline" class="w-100">
+                            <mat-label>{{ t('fields.fullName.label') }}</mat-label>
+                            <input matInput formControlName="fullName"
+                                placeholder="English, Unaccented Vietnamese or Traditional Chinese" maxlength="50">
+                            <mat-error>
+                                {{ onboardingForm.get('fullName')?.errors | formError:{
+                                required: t('fields.fullName.errors.required'),
+                                pattern: t('fields.fullName.errors.pattern')
+                                } }}
+                            </mat-error>
+                        </mat-form-field>
+                    </div>
+
+                    <div class="mb-2">
+                        <mat-form-field appearance="outline" class="w-100">
+                            <mat-label>{{ t('fields.faculty.label') }}</mat-label>
+                            <mat-select formControlName="facultyId">
+                                @if (isFacultiesLoading()) {
+                                <mat-option disabled>
+                                    <mat-spinner diameter="18" class="me-2 d-inline-block align-middle"></mat-spinner>
+                                </mat-option>
+                                } @else {
+                                @for (opt of facultyOptions(); track opt.value) {
                                 <mat-option [value]="opt.value">
                                     {{ opt.labelKey | transloco: { defaultValue: opt.label } }}
                                 </mat-option>
+                                }
+                                }
+                            </mat-select>
+                            <mat-error>
+                                {{ onboardingForm.get('facultyId')?.errors | formError:{
+                                required: t('fields.faculty.errors.required')
+                                } }}
+                            </mat-error>
+                        </mat-form-field>
+                    </div>
+
+                    <div class="form-row-grid mb-2">
+                        <mat-form-field appearance="outline" class="w-100">
+                            <mat-label>{{ t('fields.userCode.label') }}</mat-label>
+                            <input matInput formControlName="userCode" [placeholder]="t('fields.userCode.placeholder')">
+                            <mat-error>
+                                {{ onboardingForm.get('userCode')?.errors | formError:{
+                                required: t('fields.userCode.errors.required')
+                                } }}
+                            </mat-error>
+                        </mat-form-field>
+
+                        <mat-form-field appearance="outline" class="w-100">
+                            <mat-label>{{ t('fields.dateOfBirth.label') }}</mat-label>
+                            <input matInput [matDatepicker]="picker" formControlName="dateOfBirth"
+                                [placeholder]="t('fields.dateOfBirth.placeholder')">
+                            <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+                            <mat-datepicker #picker></mat-datepicker>
+                            <mat-error>
+                                {{ onboardingForm.get('dateOfBirth')?.errors | formError:{
+                                required: t('fields.dateOfBirth.errors.required')
+                                } }}
+                            </mat-error>
+                        </mat-form-field>
+                    </div>
+
+                    <div class="mt-1">
+                        <button type="submit" mat-raised-button color="primary" class="w-100 submit-btn"
+                            [disabled]="facade.isSubmitting()">
+
+                            @if (facade.isSubmitting()) {
+                            <mat-spinner diameter="20" class="me-2 d-inline-block align-middle"></mat-spinner>
+                            {{ t('buttons.submitting') }}
+                            } @else {
+                            {{ t('buttons.submit') }}
                             }
-                        }
-                    </mat-select>
-                    <mat-error>
-                        {{ onboardingForm.get('facultyId')?.errors | formError:{
-                        required: t('fields.faculty.errors.required')
-                        } }}
-                    </mat-error>
-                </mat-form-field>
-            </div>
+                        </button>
+                    </div>
 
-            <div class="mb-3">
-                <mat-form-field appearance="outline" class="w-100">
-                    <mat-label>{{ t('fields.userCode.label') }}</mat-label>
-                    <input matInput formControlName="userCode" [placeholder]="t('fields.userCode.placeholder')">
-                    <mat-error>
-                        {{ onboardingForm.get('userCode')?.errors | formError:{
-                        required: t('fields.userCode.errors.required')
-                        } }}
-                    </mat-error>
-                </mat-form-field>
-            </div>
+                </form>
+            </mat-step>
 
-            <div class="mb-4">
-                <mat-form-field appearance="outline" class="w-100">
-                    <mat-label>{{ t('fields.dateOfBirth.label') }}</mat-label>
-                    <input matInput [matDatepicker]="picker" formControlName="dateOfBirth"
-                        [placeholder]="t('fields.dateOfBirth.placeholder')">
-                    <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
-                    <mat-datepicker #picker></mat-datepicker>
-                    <mat-error>
-                        {{ onboardingForm.get('dateOfBirth')?.errors | formError:{
-                        required: t('fields.dateOfBirth.errors.required')
-                        } }}
-                    </mat-error>
-                </mat-form-field>
-            </div>
+            <!-- STEP 2: Waiting Approval (PENDING) -->
+            <mat-step [label]="t('steps.approval')"
+                [completed]="facade.currentStepIndex() > wizardStepEnum.WAITING_APPROVAL" [editable]="false">
 
-            <div class="mt-2">
-                <button type="submit" mat-raised-button color="primary" class="w-100 submit-btn"
-                    [disabled]="authService.isOnboardingSubmitting()">
+                <lib-waiting-approval [displayName]="facade.user()?.fullName || 'Valued Educator'"
+                    [displayEmail]="facade.user()?.email || 'N/A'" [isReverting]="facade.isReverting()"
+                    (revertToDraft)="onRevertToDraft()" (logout)="facade.signOut()">
+                </lib-waiting-approval>
+            </mat-step>
 
-                    @if (authService.isOnboardingSubmitting()) {
-                    <mat-spinner diameter="20" class="me-2 d-inline-block align-middle"></mat-spinner>
-                    {{ t('buttons.submitting') }}
-                    } @else {
-                    {{ t('buttons.submit') }}
-                    }
-                </button>
-            </div>
+            <!-- STEP 3: Registration Rejected (REJECTED) -->
+            <mat-step [label]="t('steps.rejected')" [editable]="false">
 
-        </form>
+                <lib-rejected [embedded]="true" [status]="userStatusEnum.REJECTED" [reason]="facade.rejectionReason()">
+                </lib-rejected>
+            </mat-step>
+
+        </mat-stepper>
+
     </div>
 </div>

@@ -3,19 +3,36 @@
   width: 100%;
 
   .onboarding-wrapper {
+    min-height: calc(100dvh - 72px);
+    padding: 16px;
     background-color: var(--bg-primary);
     color: var(--text-primary);
     transition: background-color 0.3s ease, color 0.3s ease;
   }
 
   .onboarding-card {
-    max-width: 450px;
+    max-width: 560px;
     background-color: var(--bg-secondary);
     border: 1px solid var(--border-color);
     color: var(--text-primary);
     box-shadow:
       0 20px 25px -5px color-mix(in srgb, var(--text-primary) 12%, transparent),
       0 8px 10px -6px color-mix(in srgb, var(--text-primary) 8%, transparent);
+
+    @media (max-width: 576px) {
+      padding: 20px 18px;
+    }
+  }
+
+  .form-row-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+
+    @media (max-width: 576px) {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
   }
 
   .onboarding-title {
@@ -28,8 +45,20 @@
   }
 
   .submit-btn.mat-mdc-raised-button {
-    height: 48px;
+    height: 46px;
     font-size: 1rem;
     font-weight: 600;
+  }
+
+  ::ng-deep {
+    .mat-step-header {
+      pointer-events: none;
+      user-select: none;
+      height: 56px;
+    }
+
+    .mat-horizontal-content-container {
+      padding: 0 4px 4px;
+    }
   }
 }

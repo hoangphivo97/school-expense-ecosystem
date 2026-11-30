@@ -1,6 +1,6 @@
-<div class="waiting-wrapper d-flex justify-content-center align-items-center min-vh-100 p-4"
-  *transloco="let t;prefix: 'auth.waitingApproval'">
-  <mat-card class="p-4 p-sm-5 shadow-sm text-center waiting-card">
+<div class="waiting-wrapper d-flex justify-content-center align-items-center p-2 p-sm-3"
+  *transloco="let t; prefix: 'auth.waitingApproval'">
+  <mat-card class="p-4 p-sm-5 shadow-sm text-center waiting-card w-100">
     <mat-card-content class="d-flex flex-column align-items-center py-3">
 
       <mat-progress-spinner mode="indeterminate" [diameter]="80" class="mb-4 processing-spinner">
@@ -10,7 +10,6 @@
 
       <h4 class="waiting-greeting fw-semibold mb-4">{{ t('greeting', { name: displayName() }) }}</h4>
 
-      <!-- Architect Fix: Leverage dynamic innerHTML param interpolation to safely adapt to variable multi-language word orders -->
       <p class="waiting-message text-center px-2 px-sm-4 lead fs-6"
         [innerHTML]="t('message', { email: displayEmail() })"></p>
 
@@ -19,8 +18,19 @@
         <span>{{ t('realtimeStatus') }}</span>
       </div>
 
-      <div class="d-flex align-items-center justify-content-center gap-1 pt-4">
-        <button type="button" mat-button color="warn" class="px-4" (click)="handleLogout()">
+      <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 pt-4">
+        <button type="button" mat-stroked-button color="primary" class="px-4"
+          [disabled]="isReverting()"
+          (click)="revertToDraft.emit()">
+          @if (isReverting()) {
+            <mat-spinner diameter="18" class="me-2 d-inline-block align-middle"></mat-spinner>
+          }
+          {{ t('buttons.revertToDraft') }}
+        </button>
+
+        <button type="button" mat-button color="warn" class="px-4"
+          [disabled]="isReverting()"
+          (click)="logout.emit()">
           {{ t('buttons.logout') }}
         </button>
       </div>

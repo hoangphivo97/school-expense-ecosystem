@@ -1,6 +1,8 @@
-<div class="account-status-wrapper d-flex align-items-center justify-content-center min-vh-100 p-4"
+<div class="account-status-wrapper d-flex align-items-center justify-content-center"
+  [class.p-4]="!embedded()"
+  [class.is-embedded]="embedded()"
   *transloco="let t; prefix: 'auth.restriction'">
-  <div class="status-card p-4 p-sm-5 rounded-4 text-center">
+  <div class="status-card rounded-4 text-center" [class.p-4]="!embedded()">
 
     @if (restrictionData().status === userStatuEnum.SUSPENDED) {
       <div class="status-icon icon-suspended mb-4">
@@ -18,7 +20,7 @@
       <p class="status-desc mb-0">{{ t('rejected.description') }}</p>
     }
 
-    <div class="reason-box p-3 my-4 rounded-3 text-start">
+    <div class="reason-box p-3 my-3 rounded-3 text-start">
       <small class="reason-label text-uppercase fw-bold d-block mb-1 font-monospace">
         {{ t('adminRemarkLabel') }}
       </small>
@@ -27,7 +29,7 @@
       </span>
     </div>
 
-    <p class="appeal-notice small mb-4">
+    <p class="appeal-notice small mb-3">
       {{ t('appealNotice') }}
     </p>
 
