@@ -1,4 +1,4 @@
-import { computed, effect, inject, Injectable } from '@angular/core';
+import { computed, DestroyRef, effect, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { CompleteOnboardingPayload, RegistrationWizardStep } from '@school-expense-ecosystem/auth/types';
 import { AuthSignalStore } from '@school-expense-ecosystem/shared/data-access';
@@ -12,12 +12,22 @@ export class RegistrationWizardFacade {
   private readonly authService = inject(AuthService);
   private readonly authRealtimeService = inject(AuthRealtimeService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
+  private readonly isApprovedSignal = signal(false);
+  private readonly approvalRedirectDelayMs = 5000;
+  private redirectTimer: ReturnType<typeof setTimeout> | null = null;
+
+  readonly isApproved = this.isApprovedSignal.asReadonly();
   readonly user = this.authStore.user;
   readonly status = computed(() => this.user()?.status ?? null);
 
   // Map backend user status directly to the UI stepper index
   readonly currentStepIndex = computed<RegistrationWizardStep>(() => {
+    if (this.isApprovedSignal() || this.status() === UserStatus.ACTIVE) {
+      return RegistrationWizardStep.WAITING_APPROVAL;
+    }
+
     switch (this.status()) {
       case UserStatus.ONBOARDING:
       case UserStatus.DRAFT:
@@ -47,6 +57,12 @@ export class RegistrationWizardFacade {
   });
 
   constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.redirectTimer) {
+        clearTimeout(this.redirectTimer);
+      }
+    });
+
     effect((onCleanup) => {
       const uid = this.pendingUserUid();
       if (!uid) return;
@@ -55,7 +71,7 @@ export class RegistrationWizardFacade {
         .watchApprovalOutcome(uid)
         .subscribe((outcome) => {
           if (outcome.status === 'ACTIVATED') {
-            void this.router.navigate(['/dashboard']);
+            this.triggerApprovedRedirect();
           } else if (outcome.status === 'FE_SESSION_EXPIRED') {
             void this.authService.signOut();
           }
@@ -63,9 +79,18 @@ export class RegistrationWizardFacade {
           // automatically advancing currentStepIndex to Step 3 (index 2).
         });
 
-      // Tear down Firestore listener immediately when reverting to DRAFT or leaving the wizard
+      // Tear down Firestore listener immediately when status leaves PENDING
       onCleanup(() => subscription.unsubscribe());
     });
+  }
+
+  private triggerApprovedRedirect(): void {
+    if (this.isApprovedSignal()) return;
+
+    this.isApprovedSignal.set(true);
+    this.redirectTimer = setTimeout(() => {
+      void this.router.navigate(['/dashboard']);
+    }, this.approvalRedirectDelayMs);
   }
 
   async submitOnboarding(payload: CompleteOnboardingPayload): Promise<void> {
@@ -77,10 +102,7 @@ export class RegistrationWizardFacade {
   }
 
   async backToDraft(): Promise<void> {
+    if (this.isApprovedSignal()) return;
     await this.authService.revertOnboardingToDraft();
-  }
-
-  async signOut(): Promise<void> {
-    await this.authService.signOut();
   }
 }

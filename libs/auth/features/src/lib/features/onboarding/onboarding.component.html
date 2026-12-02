@@ -85,11 +85,12 @@
 
             <!-- STEP 2: Waiting Approval (PENDING) -->
             <mat-step [label]="t('steps.approval')"
-                [completed]="facade.currentStepIndex() > wizardStepEnum.WAITING_APPROVAL" [editable]="false">
+                [completed]="facade.isApproved() || facade.currentStepIndex() > wizardStepEnum.WAITING_APPROVAL"
+                [editable]="false">
 
                 <lib-waiting-approval [displayName]="facade.user()?.fullName || 'Valued Educator'"
                     [displayEmail]="facade.user()?.email || 'N/A'" [isReverting]="facade.isReverting()"
-                    (revertToDraft)="onRevertToDraft()" (logout)="facade.signOut()">
+                    [isApproved]="facade.isApproved()" (revertToDraft)="onRevertToDraft()">
                 </lib-waiting-approval>
             </mat-step>
 

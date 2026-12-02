@@ -95,10 +95,14 @@
   },
   "waitingApproval": {
     "title": "Verifying Your Application",
+    "approvedTitle": "Application Approved!",
     "greeting": "Hello, {{name}}",
     "message": "Your onboarding profile data linked to <span class='text-primary fw-medium'>{{email}}</span> is currently being reviewed by the administration faculty. You will be granted access to the ecosystem automatically upon confirmation.",
+    "approvedMessage": "Your institutional credentials have been verified. Preparing your workspace now...",
     "realtimeStatus": "Listening for instant validation changes...",
+    "approvedStatus": "Verification complete • Redirecting to workspace...",
     "buttons": {
+      "revertToDraft": "Edit Profile Information",
       "logout": "Log Out Account"
     }
   },

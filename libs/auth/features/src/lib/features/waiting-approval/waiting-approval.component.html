@@ -1,39 +1,51 @@
-<div class="waiting-wrapper d-flex justify-content-center align-items-center p-2 p-sm-3"
+<div class="waiting-wrapper d-flex flex-column align-items-center text-center pt-3 pb-2 px-1"
+  [class.is-approved]="isApproved()"
   *transloco="let t; prefix: 'auth.waitingApproval'">
-  <mat-card class="p-4 p-sm-5 shadow-sm text-center waiting-card w-100">
-    <mat-card-content class="d-flex flex-column align-items-center py-3">
 
-      <mat-progress-spinner mode="indeterminate" [diameter]="80" class="mb-4 processing-spinner">
-      </mat-progress-spinner>
+  <!-- Realtime credential verification radar -> success transition -->
+  <div class="verification-beacon mb-4" aria-hidden="true">
+    <span class="beacon-ring ring-1"></span>
+    <span class="beacon-ring ring-2"></span>
+    <span class="beacon-orbit"></span>
+    <div class="beacon-core">
+      @if (isApproved()) {
+        <mat-icon class="approved-icon">check_circle</mat-icon>
+      } @else {
+        <mat-icon>perm_identity</mat-icon>
+        <span class="scan-beam"></span>
+      }
+    </div>
+  </div>
 
-      <h2 class="waiting-title fw-bold mb-1">{{ t('title') }}</h2>
+  <h2 class="h4 waiting-title fw-bold mb-1 stagger-item stagger-1">
+    {{ isApproved() ? t('approvedTitle') : t('title') }}
+  </h2>
 
-      <h4 class="waiting-greeting fw-semibold mb-4">{{ t('greeting', { name: displayName() }) }}</h4>
+  <p class="waiting-greeting fw-semibold mb-3 stagger-item stagger-2">
+    {{ t('greeting', { name: displayName() }) }}
+  </p>
 
-      <p class="waiting-message text-center px-2 px-sm-4 lead fs-6"
-        [innerHTML]="t('message', { email: displayEmail() })"></p>
+  <p class="waiting-message small px-2 px-sm-3 mb-3 stagger-item stagger-3"
+    [innerHTML]="isApproved() ? t('approvedMessage') : t('message', { email: displayEmail() })"></p>
 
-      <div class="mt-2 waiting-status small-text d-flex align-items-center gap-2">
-        <span class="spinner-grow spinner-grow-sm text-success" role="status"></span>
-        <span>{{ t('realtimeStatus') }}</span>
-      </div>
+  <div class="realtime-pill mb-4 stagger-item stagger-4">
+    <span class="live-dot" aria-hidden="true"></span>
+    <span>{{ isApproved() ? t('approvedStatus') : t('realtimeStatus') }}</span>
+  </div>
 
-      <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 pt-4">
-        <button type="button" mat-stroked-button color="primary" class="px-4"
-          [disabled]="isReverting()"
-          (click)="revertToDraft.emit()">
-          @if (isReverting()) {
-            <mat-spinner diameter="18" class="me-2 d-inline-block align-middle"></mat-spinner>
-          }
-          {{ t('buttons.revertToDraft') }}
-        </button>
+  @if (!isApproved()) {
+    <div class="stagger-item stagger-5">
+      <button type="button" mat-stroked-button color="primary" class="revert-btn px-4"
+        [disabled]="isReverting()"
+        (click)="revertToDraft.emit()">
+        @if (isReverting()) {
+          <mat-spinner diameter="18" class="me-2 d-inline-block align-middle"></mat-spinner>
+        } @else {
+          <mat-icon class="me-1">edit_note</mat-icon>
+        }
+        <span>{{ t('buttons.revertToDraft') }}</span>
+      </button>
+    </div>
+  }
 
-        <button type="button" mat-button color="warn" class="px-4"
-          [disabled]="isReverting()"
-          (click)="logout.emit()">
-          {{ t('buttons.logout') }}
-        </button>
-      </div>
-    </mat-card-content>
-  </mat-card>
 </div>

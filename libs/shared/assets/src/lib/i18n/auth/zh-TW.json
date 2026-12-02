@@ -95,10 +95,14 @@
   },
   "waitingApproval": {
     "title": "審核您的申請資料",
+    "approvedTitle": "帳號審核已通過！",
     "greeting": "您好，{{name}}",
     "message": "您綁定至 <span class='text-primary fw-medium'>{{email}}</span> 的基本資料目前正由行政部門進行審核。審核確認後，系統將會自動為您開通存取權限。",
+    "approvedMessage": "您的校內身分資料已驗證完成，正在為您載入工作區...",
     "realtimeStatus": "正在即時監聽驗證狀態變更...",
+    "approvedStatus": "驗證完成 • 正在前往系統工作區...",
     "buttons": {
+      "revertToDraft": "修改個人資料",
       "logout": "登出帳號"
     }
   },
