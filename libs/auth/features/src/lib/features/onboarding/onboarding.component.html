@@ -1,4 +1,4 @@
-<div class="onboarding-wrapper d-flex align-items-center justify-content-center p-4"
+<div class="onboarding-wrapper p-4"
     *transloco="let t; prefix: 'auth.onboarding'">
 
     <div class="onboarding-card w-100 rounded-4 p-4 p-sm-5">
@@ -15,7 +15,7 @@
                     <p class="onboarding-subtitle small mb-0">{{ t('description') }}</p>
                 </div>
 
-                <form [formGroup]="onboardingForm" (ngSubmit)="onSubmit()">
+                <form id="onboardingForm" [formGroup]="onboardingForm" (ngSubmit)="onSubmit()">
 
                     <div class="mb-3">
                         <mat-form-field appearance="outline" class="w-100">
@@ -79,22 +79,9 @@
                             </mat-error>
                         </mat-form-field>
                     </div>
-
-                    <div class="mt-1">
-                        <button type="submit" mat-raised-button color="primary" class="w-100 submit-btn"
-                            [disabled]="facade.isSubmitting()">
-
-                            @if (facade.isSubmitting()) {
-                            <mat-spinner diameter="20" class="me-2 d-inline-block align-middle"></mat-spinner>
-                            {{ t('buttons.submitting') }}
-                            } @else {
-                            {{ t('buttons.submit') }}
-                            }
-                        </button>
-                    </div>
-
                 </form>
             </mat-step>
+
 
             <!-- STEP 2: Waiting Approval (PENDING) -->
             <mat-step [label]="t('steps.approval')"
@@ -116,4 +103,19 @@
         </mat-stepper>
 
     </div>
+
+    <button type="submit" form="onboardingForm" class="floating-next-arrow" [class.is-visible]="isProfileStep()"
+        [class.is-ready]="isReadyToSubmit()" [class.is-submitting]="facade.isSubmitting()"
+        [disabled]="facade.isSubmitting()" [attr.aria-disabled]="!isReadyToSubmit() || facade.isSubmitting()"
+        [attr.aria-label]="t('buttons.submit')">
+        <span class="arrow-pulse-ring" aria-hidden="true"></span>
+        @if (facade.isSubmitting()) {
+            <mat-spinner diameter="26" class="arrow-spinner"></mat-spinner>
+        } @else {
+            <mat-icon class="arrow-icon">arrow_forward</mat-icon>
+        }
+        <span class="arrow-caption">
+            {{ facade.isSubmitting() ? t('buttons.submitting') : t('buttons.submit') }}
+        </span>
+    </button>
 </div>

@@ -19,6 +19,8 @@ import { RegistrationWizardFacade } from '@school-expense-ecosystem/auth/data-ac
 import { WaitingApprovalComponent } from '../waiting-approval/waiting-approval.component';
 import { RejectedComponent } from '../rejected/rejected.component';
 import { StepperSelectionEvent } from '@angular/cdk/stepper';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MatIconModule } from '@angular/material/icon';
 
 @Component({
   selector: 'lib-onboarding',
@@ -36,7 +38,8 @@ import { StepperSelectionEvent } from '@angular/cdk/stepper';
     TranslocoModule,
     MatStepperModule,
     WaitingApprovalComponent,
-    RejectedComponent
+    RejectedComponent,
+    MatIconModule
   ],
   templateUrl: './onboarding.component.html',
   styleUrl: './onboarding.component.scss',
@@ -91,6 +94,20 @@ export class OnboardingComponent implements OnInit {
       dateOfBirth: currentUser.dateOfBirth ? new Date(currentUser.dateOfBirth) : null,
     });
   }
+
+  private readonly formStatus = toSignal(this.onboardingForm.statusChanges, {
+    initialValue: this.onboardingForm.status,
+  });
+
+  readonly isProfileStep = computed(
+    () => this.facade.currentStepIndex() === RegistrationWizardStep.PROFILE_SETUP
+  );
+
+  readonly isReadyToSubmit = computed(
+    () =>
+      this.facade.currentStepIndex() === RegistrationWizardStep.PROFILE_SETUP &&
+      this.formStatus() === 'VALID'
+  );
 
   onStepSelectionChange(event: StepperSelectionEvent): void {
     const serverStep = this.facade.currentStepIndex();
