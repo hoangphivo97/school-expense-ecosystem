@@ -14,6 +14,10 @@ export class FirebaseAuthRepository implements AuthUserRepository {
         return this.db.collection('users');
     }
 
+    protected get userCodeClaimCollection() {
+        return this.db.collection('user_codes');
+    }
+
     private dateToTimestamp(date: Date) {
         return admin.firestore.Timestamp.fromDate(date)
     }
@@ -139,10 +143,27 @@ export class FirebaseAuthRepository implements AuthUserRepository {
             }
 
             // Read userCode index inside the transaction for both flows to serialize concurrent claims
+            const normalizedUserCode = data.userCode.trim();
+            const previousUserCode = (existingCanonicalData['userCode'] as string | undefined)?.trim();
+            const claimRef = this.userCodeClaimCollection.doc(normalizedUserCode);
+            const oldClaimRef =
+                previousUserCode && previousUserCode !== normalizedUserCode
+                    ? this.userCodeClaimCollection.doc(previousUserCode)
+                    : null;
+
+            // Lock the deterministic claim document path to serialize concurrent claims on an unclaimed userCode
+            const claimDoc = await transaction.get(claimRef);
+            const oldClaimDoc = oldClaimRef ? await transaction.get(oldClaimRef) : null;
+
+            // Also query users collection to detect pre-created Excel records or legacy entries without a claim doc
             const userCodeQuery = this.userCollection
-                .where('userCode', '==', data.userCode)
+                .where('userCode', '==', normalizedUserCode)
                 .limit(2);
             const querySnap = await transaction.get(userCodeQuery);
+
+            if (claimDoc.exists && claimDoc.data()?.['uid'] !== uid) {
+                return { outcome: 'CONFLICT', reason: ConflictReason.CAD };
+            }
 
             const now = new Date();
             const existingCreatedAt = existingCanonicalData['createdAt'];
@@ -170,6 +191,7 @@ export class FirebaseAuthRepository implements AuthUserRepository {
                     return { outcome: 'CONFLICT', reason: ConflictReason.CAD };
                 }
 
+                // Fail-closed check: require both pre-created and authenticated emails to exist and match
                 if (!preCreatedEmail || !verifiedEmail || preCreatedEmail !== verifiedEmail) {
                     return { outcome: 'CONFLICT', reason: ConflictReason.EMWP };
                 }
@@ -185,7 +207,7 @@ export class FirebaseAuthRepository implements AuthUserRepository {
                     fullName: data.fullName,
                     facultyId: data.facultyId,
                     userType: preCreatedData['userType'] ?? data.userType,
-                    userCode: data.userCode,
+                    userCode: normalizedUserCode,
                     dateOfBirth: data.dateOfBirth,
                     status: UserStatus.PENDING,
                     updatedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -193,6 +215,20 @@ export class FirebaseAuthRepository implements AuthUserRepository {
                 };
 
                 transaction.set(canonicalUserRef, mergedFirestorePayload, { merge: true });
+                transaction.set(
+                    claimRef,
+                    {
+                        uid,
+                        userCode: normalizedUserCode,
+                        email: verifiedEmail,
+                        claimedAt: admin.firestore.FieldValue.serverTimestamp(),
+                    },
+                    { merge: true }
+                );
+
+                if (oldClaimDoc?.exists && oldClaimDoc.data()?.['uid'] === uid) {
+                    transaction.delete(oldClaimDoc.ref);
+                }
 
                 // Delete the temporary Excel-imported skeleton document once merged
                 if (preCreatedDoc.id !== uid) {
@@ -235,6 +271,7 @@ export class FirebaseAuthRepository implements AuthUserRepository {
             const standardFirestorePayload: Record<string, unknown> = {
                 ...data,
                 uid,
+                userCode: normalizedUserCode,
                 status: UserStatus.PENDING,
                 updatedAt: admin.firestore.FieldValue.serverTimestamp(),
                 ...(existingCreatedAt
@@ -243,6 +280,20 @@ export class FirebaseAuthRepository implements AuthUserRepository {
             };
 
             transaction.set(canonicalUserRef, standardFirestorePayload, { merge: true });
+            transaction.set(
+                claimRef,
+                {
+                    uid,
+                    userCode: normalizedUserCode,
+                    ...(verifiedEmail ? { email: verifiedEmail } : {}),
+                    claimedAt: admin.firestore.FieldValue.serverTimestamp(),
+                },
+                { merge: true }
+            );
+
+            if (oldClaimDoc?.exists && oldClaimDoc.data()?.['uid'] === uid) {
+                transaction.delete(oldClaimDoc.ref);
+            }
 
             const normalizedUser = this.mapToUserBase(uid, {
                 ...existingCanonicalData,
