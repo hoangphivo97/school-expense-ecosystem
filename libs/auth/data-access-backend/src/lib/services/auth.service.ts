@@ -129,20 +129,32 @@ export class AuthService {
     };
 
     // 4. Delegate transactional database commit execution
-    await this.authUserRepo.executeOnboarding(
+    const executionResult = await this.authUserRepo.executeOnboarding(
       uid,
       onboardingPayload,
-      resolution.shouldLinkPreCreatedAccount
+      resolution.shouldLinkPreCreatedAccount,
+      email
     );
 
-    const updatedUser = await this.authUserRepo.findByUid(uid);
-    if (!updatedUser) {
+    if (executionResult.outcome === 'NOT_FOUND') {
       throw new UserNotFoundException();
     }
 
-    const token = this.generateJWT(updatedUser);
+    if (executionResult.outcome === 'STATUS_MISMATCH') {
+      throw new AccountRestrictedException(
+        executionResult.currentStatus,
+        'User is not in an editable onboarding status.'
+      );
+    }
 
-    return { token: token, user: updatedUser };
+    if (executionResult.outcome === 'CONFLICT') {
+      if (executionResult.reason === ConflictReason.EMWP) {
+        throw new IdentityConflictEmailException(payload.userCode);
+      }
+      throw new IdentityConflictClaimedException(payload.userCode);
+    }
+
+    return this.buildAuthResponse(executionResult.user);
   }
 
   async revertOnboardingToDraft(uid: string): Promise<LoginResponse> {
@@ -156,7 +168,7 @@ export class AuthService {
       throw new UserNotFoundException();
     }
 
-    if (result.outcome === 'STATUS_MISMATCH') {
+    if (result.outcome !== 'SUCCESS') {
       throw new UserReSubmitConflictException();
     }
 

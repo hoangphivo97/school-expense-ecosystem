@@ -19,6 +19,7 @@ export const AUTH_ROUTES: Routes = [
   },
   {
     path: 'waiting-approval',
+    canActivate: [authGuard, registrationWizardGuard],
     component: OnboardingComponent,
     pathMatch: 'full'
   },

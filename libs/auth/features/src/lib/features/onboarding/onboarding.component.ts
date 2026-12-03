@@ -25,7 +25,6 @@ import { MatIconModule } from '@angular/material/icon';
 @Component({
   selector: 'lib-onboarding',
   imports: [ReactiveFormsModule,
-    ReactiveFormsModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -33,7 +32,6 @@ import { MatIconModule } from '@angular/material/icon';
     MatDatepickerModule,
     MatNativeDateModule,
     MatProgressSpinnerModule,
-    MatProgressSpinner,
     FormErrorPipe,
     TranslocoModule,
     MatStepperModule,

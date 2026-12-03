@@ -1,4 +1,4 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Inject, ConflictException } from '@nestjs/common';
 import * as admin from 'firebase-admin';
 import { ConflictReason, IAuthIdentityCheck, IConflictResolution, OnboardingData } from '@school-expense-ecosystem/auth/types';
 import { UserBase, UserStatus } from '@school-expense-ecosystem/shared/types';
@@ -113,52 +113,119 @@ export class FirebaseAuthRepository implements AuthUserRepository {
         return { isConflict: true, reason: ConflictReason.CAD, shouldLinkPreCreatedAccount: false };
     }
 
-    async executeOnboarding(uid: string, data: OnboardingData, shouldLink: boolean): Promise<void> {
-        // Utilize Firestore Transactions to isolate the mutation and guard against parallel write race conditions
-        await this.db.runTransaction(async (transaction) => {
-            if (shouldLink) {
-                // Locate the target pre-created administrative skeleton entry
-                const userCodeQuery = await this.userCollection
-                .where('userCode', '==', data.userCode)
-                .limit(1);
+    async executeOnboarding(
+        uid: string,
+        data: OnboardingData,
+        shouldLink: boolean,
+        expectedEmail?: string
+    ): Promise<StatusTransitionResult> {
+        const canonicalUserRef = this.userCollection.doc(uid);
+        const editableStatuses: UserStatus[] = [UserStatus.ONBOARDING, UserStatus.DRAFT];
 
+        // Isolate all reads and writes inside a single Firestore transaction
+        return this.db.runTransaction<StatusTransitionResult>(async (transaction) => {
+            // 1. Perform all transactional reads before any writes
+            const canonicalUserDoc = await transaction.get(canonicalUserRef);
+            if (!canonicalUserDoc.exists) {
+                return { outcome: 'NOT_FOUND' };
+            }
+
+            const existingCanonicalData = canonicalUserDoc.data() as admin.firestore.DocumentData;
+            const currentStatus = existingCanonicalData['status'] as UserStatus;
+
+            // Prevent overwriting if Admin already approved/rejected while request was in flight
+            if (!editableStatuses.includes(currentStatus)) {
+                return { outcome: 'STATUS_MISMATCH', currentStatus };
+            }
+
+            const now = new Date();
+            const existingCreatedAt = existingCanonicalData['createdAt'];
+
+            if (shouldLink) {
+                const userCodeQuery = this.userCollection
+                    .where('userCode', '==', data.userCode)
+                    .limit(1);
                 const querySnap = await transaction.get(userCodeQuery);
 
-                const targetDocRef = querySnap.docs[0].ref;
-
-                // Link the active Firebase identity into the pre-created slot
-                transaction.update(targetDocRef, {
-                    ...data,
-                    uid,
-                    status: UserStatus.PENDING, // Transition state to await ultimate approval clearance
-                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-                });
-
-                // Purge the temporary shell record generated during the initial handshake step
-                if(targetDocRef.id !== uid){
-                    const tempDocRef = this.userCollection.doc(uid);
-                    transaction.delete(tempDocRef);
+                // Re-validate pre-created slot existence and ownership under transaction lock
+                if (querySnap.empty) {
+                    return { outcome: 'CONFLICT', reason: ConflictReason.CAD };
                 }
-            } else {
-                // Standard flow: Read current document state under transaction lock before merging
-                const userRef = this.userCollection.doc(uid);
-                const userDoc = await transaction.get(userRef);
-                const existingData = userDoc.data();
 
-                const payload: Record<string, unknown> = {
+                const preCreatedDoc = querySnap.docs[0];
+                const preCreatedData = preCreatedDoc.data();
+                const verifiedEmail = (
+                    expectedEmail ?? (existingCanonicalData['email'] as string | undefined)
+                )
+                    ?.trim()
+                    .toLowerCase();
+                const preCreatedEmail = (preCreatedData['email'] as string | undefined)
+                    ?.trim()
+                    .toLowerCase();
+
+                if (preCreatedData['uid'] && preCreatedData['uid'] !== uid) {
+                    return { outcome: 'CONFLICT', reason: ConflictReason.CAD };
+                }
+
+                if (preCreatedEmail && verifiedEmail && preCreatedEmail !== verifiedEmail) {
+                    return { outcome: 'CONFLICT', reason: ConflictReason.EMWP };
+                }
+
+                const preservedCreatedAt = existingCreatedAt ?? preCreatedData['createdAt'];
+
+                // Merge into users/{uid} so document ID stays consistent across guards and listeners
+                const mergedFirestorePayload: Record<string, unknown> = {
+                    ...existingCanonicalData,
                     ...data,
+                    ...preCreatedData, // Preserve pre-assigned role/userType from Admin Excel import
                     uid,
-                    status: UserStatus.PENDING, // Commit state into the standard verification queue
+                    fullName: data.fullName,
+                    facultyId: data.facultyId,
+                    userType: preCreatedData['userType'] ?? data.userType,
+                    userCode: data.userCode,
+                    dateOfBirth: data.dateOfBirth,
+                    status: UserStatus.PENDING,
                     updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+                    createdAt: preservedCreatedAt ?? admin.firestore.FieldValue.serverTimestamp(),
                 };
 
-                // Preserve original creation timestamp across draft re-submissions
-                if (!existingData?.['createdAt']) {
-                    payload['createdAt'] = admin.firestore.FieldValue.serverTimestamp();
+                transaction.set(canonicalUserRef, mergedFirestorePayload, { merge: true });
+
+                // Delete the temporary Excel-imported skeleton document once merged
+                if (preCreatedDoc.id !== uid) {
+                    transaction.delete(preCreatedDoc.ref);
                 }
 
-                transaction.set(userRef, payload, { merge: true });
+                const normalizedUser = this.mapToUserBase(uid, {
+                    ...mergedFirestorePayload,
+                    createdAt: preservedCreatedAt ?? now,
+                    updatedAt: now,
+                });
+
+                return { outcome: 'SUCCESS', user: normalizedUser };
             }
+
+            // Standard onboarding flow
+            const standardFirestorePayload: Record<string, unknown> = {
+                ...data,
+                uid,
+                status: UserStatus.PENDING,
+                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+                ...(existingCreatedAt
+                    ? {}
+                    : { createdAt: admin.firestore.FieldValue.serverTimestamp() }),
+            };
+
+            transaction.set(canonicalUserRef, standardFirestorePayload, { merge: true });
+
+            const normalizedUser = this.mapToUserBase(uid, {
+                ...existingCanonicalData,
+                ...standardFirestorePayload,
+                createdAt: existingCreatedAt ?? now,
+                updatedAt: now,
+            });
+
+            return { outcome: 'SUCCESS', user: normalizedUser };
         });
     }
 
