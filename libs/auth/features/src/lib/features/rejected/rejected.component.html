@@ -4,7 +4,7 @@
   *transloco="let t; prefix: 'auth.restriction'">
   <div class="status-card rounded-4 text-center" [class.p-4]="!embedded()">
 
-    @if (restrictionData().status === userStatuEnum.SUSPENDED) {
+    @if (restrictionData().status === userStatusEnum.SUSPENDED) {
       <div class="status-icon icon-suspended mb-4">
         <fa-icon [icon]="faUserSlash" size="4x"></fa-icon>
       </div>
@@ -12,7 +12,7 @@
       <p class="status-desc mb-0">{{ t('suspended.description') }}</p>
     }
 
-    @else if (restrictionData().status === userStatuEnum.REJECTED) {
+    @else if (restrictionData().status === userStatusEnum.REJECTED) {
       <div class="status-icon icon-rejected mb-4">
         <fa-icon [icon]="faFileCircleXmark" size="4x"></fa-icon>
       </div>

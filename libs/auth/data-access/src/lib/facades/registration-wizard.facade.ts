@@ -48,7 +48,8 @@ export class RegistrationWizardFacade {
 
   readonly isSubmitting = this.authService.isOnboardingSubmitting;
   readonly isReverting = this.authService.isRevertingToDraft;
-  readonly isBusy = computed(() => this.isSubmitting() || this.isReverting());
+  readonly isActivating = this.authRealtimeService.isActivating;
+  readonly isBusy = computed(() => this.isSubmitting() || this.isReverting() || this.isActivating());
 
   // Track UID only while waiting for admin approval to control the realtime listener lifecycle
   private readonly pendingUserUid = computed(() => {
@@ -102,7 +103,7 @@ export class RegistrationWizardFacade {
   }
 
   async backToDraft(): Promise<void> {
-    if (this.isApprovedSignal()) return;
+    if (this.isApprovedSignal() || this.isBusy()) return;
     await this.authService.revertOnboardingToDraft();
   }
 }

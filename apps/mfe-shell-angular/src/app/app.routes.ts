@@ -1,8 +1,6 @@
-import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { activeUserGuard, authGuard, rolesGuard } from '@school-expense-ecosystem/auth/guards-frontend';
-import { AuthSignalStore } from '@school-expense-ecosystem/shared/data-access';
-import { Role, UserStatus } from '@school-expense-ecosystem/shared/types';
+import { Role } from '@school-expense-ecosystem/shared/types';
 
 export const routes: Routes = [
   {

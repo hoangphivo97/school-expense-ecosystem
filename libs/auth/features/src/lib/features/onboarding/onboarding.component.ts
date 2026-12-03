@@ -142,10 +142,14 @@ export class OnboardingComponent implements OnInit {
   }
 
   async onRevertToDraft(): Promise<void> {
+    if (this.facade.isApproved() || this.facade.isBusy()) return;
+
     try {
       await this.facade.backToDraft();
       this.hydrateFormFromUser();
     } catch (err: unknown) {
+      // Ignore conflict errors if admin approval landed while the revert request was in flight
+      if (this.facade.isApproved() || this.facade.isActivating()) return;
       this.errorModalService.openErrorModal(err);
     }
   }

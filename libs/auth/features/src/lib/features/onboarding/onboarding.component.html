@@ -89,7 +89,8 @@
                 [editable]="false">
 
                 <lib-waiting-approval [displayName]="facade.user()?.fullName || 'Valued Educator'"
-                    [displayEmail]="facade.user()?.email || 'N/A'" [isReverting]="facade.isReverting()"
+                    [displayEmail]="facade.user()?.email || 'N/A'"
+                    [isReverting]="facade.isReverting() || facade.isActivating()"
                     [isApproved]="facade.isApproved()" (revertToDraft)="onRevertToDraft()">
                 </lib-waiting-approval>
             </mat-step>

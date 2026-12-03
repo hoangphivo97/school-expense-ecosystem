@@ -49,7 +49,7 @@ export class RejectedComponent {
     };
   });
 
-  readonly userStatuEnum = UserStatus
+  readonly userStatusEnum = UserStatus
 
   navigateToLogin(): void {
     void this.authService.signOut();
