@@ -31,6 +31,12 @@ export class FirebaseAuthRepository implements AuthUserRepository {
         return userCode.trim();
     }
 
+    private normalizeEmail(email: unknown): string | undefined {
+        if (typeof email !== 'string') return undefined;
+        const normalized = email.trim().toLowerCase();
+        return normalized.length > 0 ? normalized : undefined;
+    }
+
     private mapToUserBase(docId: string, data: admin.firestore.DocumentData): UserBase {
         const parseTimestamp = (value: unknown, fallback?: Date): Date | undefined => {
             if (value instanceof admin.firestore.Timestamp) {
@@ -88,7 +94,7 @@ export class FirebaseAuthRepository implements AuthUserRepository {
         return updatedUser;
     }
 
-   async validateIdentityConflict(check: IAuthIdentityCheck): Promise<IConflictResolution> {
+    async validateIdentityConflict(check: IAuthIdentityCheck): Promise<IConflictResolution> {
         const normalizedUserCode = this.normalizeUserCode(check.userCode);
         if (!normalizedUserCode) {
             return { isConflict: true, reason: ConflictReason.CAD, shouldLinkPreCreatedAccount: false };
@@ -106,14 +112,16 @@ export class FirebaseAuthRepository implements AuthUserRepository {
         }
 
         const existingUser = codeSnap.docs[0].data();
+        const existingEmail = this.normalizeEmail(existingUser['email']);
+        const checkEmail = this.normalizeEmail(check.email);
 
         // Scenario 2: Idempotent operation - The duplicate code belongs to the current user (Re-submission)
         if (existingUser['uid'] === check.uid) {
             return { isConflict: false, reason: ConflictReason.NONE, shouldLinkPreCreatedAccount: false };
         }
 
-        // Scenario 3: Pre-allocated match - The record was pre-created by Admin via Excel and email matches exactly
-        if (!existingUser['uid'] && existingUser['email'] === check.email) {
+        // Scenario 3: Pre-allocated match - The record was pre-created by Admin via Excel and email matches canonically
+        if (!existingUser['uid'] && existingEmail && checkEmail && existingEmail === checkEmail) {
             return { isConflict: false, reason: ConflictReason.NONE, shouldLinkPreCreatedAccount: true };
         }
 
@@ -122,8 +130,8 @@ export class FirebaseAuthRepository implements AuthUserRepository {
             return { isConflict: true, reason: ConflictReason.CAD, shouldLinkPreCreatedAccount: false };
         }
 
-        // Scenario 5: Security Anomaly - The code is pre-created but the registering email does not match the Admin record
-        if (!existingUser['uid'] && existingUser['email'] !== check.email) {
+        // Scenario 5: Security Anomaly - The code is pre-created without a valid matching email
+        if (!existingUser['uid']) {
             return { isConflict: true, reason: ConflictReason.EMWP, shouldLinkPreCreatedAccount: false };
         }
 
@@ -160,7 +168,7 @@ export class FirebaseAuthRepository implements AuthUserRepository {
             if (!normalizedUserCode) {
                 return { outcome: 'CONFLICT', reason: ConflictReason.CAD };
             }
-            
+
             const rawPreviousUserCode = existingCanonicalData['userCode'] as string | undefined;
             const previousUserCode = rawPreviousUserCode
                 ? this.normalizeUserCode(rawPreviousUserCode)
@@ -189,11 +197,9 @@ export class FirebaseAuthRepository implements AuthUserRepository {
 
             const now = new Date();
             const existingCreatedAt = existingCanonicalData['createdAt'];
-            const verifiedEmail = (
-                expectedEmail ?? (existingCanonicalData['email'] as string | undefined)
-            )
-                ?.trim()
-                .toLowerCase();
+            const verifiedEmail = this.normalizeEmail(
+                expectedEmail ?? existingCanonicalData['email']
+            );
 
             if (shouldLink) {
                 const preCreatedDoc =
@@ -205,9 +211,7 @@ export class FirebaseAuthRepository implements AuthUserRepository {
                 }
 
                 const preCreatedData = preCreatedDoc.data();
-                const preCreatedEmail = (preCreatedData['email'] as string | undefined)
-                    ?.trim()
-                    .toLowerCase();
+                const preCreatedEmail = this.normalizeEmail(preCreatedData['email']);
 
                 if (preCreatedData['uid'] && preCreatedData['uid'] !== uid) {
                     return { outcome: 'CONFLICT', reason: ConflictReason.CAD };
@@ -274,9 +278,7 @@ export class FirebaseAuthRepository implements AuthUserRepository {
 
             if (conflictingDoc) {
                 const conflictingData = conflictingDoc.data();
-                const conflictingEmail = (conflictingData['email'] as string | undefined)
-                    ?.trim()
-                    .toLowerCase();
+                const conflictingEmail = this.normalizeEmail(conflictingData['email']);
 
                 if (
                     !conflictingData['uid'] &&
