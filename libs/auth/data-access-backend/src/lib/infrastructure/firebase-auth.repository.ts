@@ -3,6 +3,7 @@ import * as admin from 'firebase-admin';
 import { ConflictReason, IAuthIdentityCheck, IConflictResolution, OnboardingData } from '@school-expense-ecosystem/auth/types';
 import { UserBase, UserStatus } from '@school-expense-ecosystem/shared/types';
 import { AuthUserRepository, StatusTransitionResult } from './auth-user.repository';
+import { createHash } from 'crypto';
 
 @Injectable()
 export class FirebaseAuthRepository implements AuthUserRepository {
@@ -20,6 +21,10 @@ export class FirebaseAuthRepository implements AuthUserRepository {
 
     private dateToTimestamp(date: Date) {
         return admin.firestore.Timestamp.fromDate(date)
+    }
+
+    private toUserCodeClaimDocId(userCode: string): string {
+        return createHash('sha256').update(userCode).digest('hex');
     }
 
     private mapToUserBase(docId: string, data: admin.firestore.DocumentData): UserBase {
@@ -145,10 +150,12 @@ export class FirebaseAuthRepository implements AuthUserRepository {
             // Read userCode index inside the transaction for both flows to serialize concurrent claims
             const normalizedUserCode = data.userCode.trim();
             const previousUserCode = (existingCanonicalData['userCode'] as string | undefined)?.trim();
-            const claimRef = this.userCodeClaimCollection.doc(normalizedUserCode);
+            const claimRef = this.userCodeClaimCollection.doc(
+                this.toUserCodeClaimDocId(normalizedUserCode)
+            );
             const oldClaimRef =
                 previousUserCode && previousUserCode !== normalizedUserCode
-                    ? this.userCodeClaimCollection.doc(previousUserCode)
+                    ? this.userCodeClaimCollection.doc(this.toUserCodeClaimDocId(previousUserCode))
                     : null;
 
             // Lock the deterministic claim document path to serialize concurrent claims on an unclaimed userCode
