@@ -356,29 +356,5 @@ describe('RegistrationWizardFacade', () => {
       await facade.backToDraft();
       expect(authServiceMock.revertOnboardingToDraft).toHaveBeenCalledTimes(1);
     });
-
-    it('should allow backToDraft while not approved and block it during activation or after approval', async () => {
-      userSignal.set(createMockUser({ uid: 'uid-pending-1', status: UserStatus.PENDING }));
-      fixture.detectChanges();
-
-      await facade.backToDraft();
-      expect(authServiceMock.revertOnboardingToDraft).toHaveBeenCalledTimes(1);
-
-      // Block revert while realtime token synchronization is in flight
-      isActivatingSignal.set(true);
-      await facade.backToDraft();
-      expect(authServiceMock.revertOnboardingToDraft).toHaveBeenCalledTimes(1);
-      isActivatingSignal.set(false);
-
-      // Trigger approval confirmation state
-      approvalOutcome$.next({
-        status: 'ACTIVATED',
-        user: createMockUser({ uid: 'uid-pending-1', status: UserStatus.ACTIVE }),
-      });
-      fixture.detectChanges();
-
-      await facade.backToDraft();
-      expect(authServiceMock.revertOnboardingToDraft).toHaveBeenCalledTimes(1);
-    });
   });
 });

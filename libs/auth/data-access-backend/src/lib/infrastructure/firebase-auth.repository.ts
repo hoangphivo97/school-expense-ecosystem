@@ -170,7 +170,7 @@ export class FirebaseAuthRepository implements AuthUserRepository {
                     return { outcome: 'CONFLICT', reason: ConflictReason.CAD };
                 }
 
-                if (preCreatedEmail && verifiedEmail && preCreatedEmail !== verifiedEmail) {
+                if (!preCreatedEmail || !verifiedEmail || preCreatedEmail !== verifiedEmail) {
                     return { outcome: 'CONFLICT', reason: ConflictReason.EMWP };
                 }
 
