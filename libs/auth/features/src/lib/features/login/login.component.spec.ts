@@ -124,6 +124,23 @@ describe('LoginComponent', () => {
       expect(component.hidePassword()).toBe(true);
       expect(component.selectedAccount()).toBeNull();
     });
+
+    it('should map all demo account roles to their expected translation keys', () => {
+      const keys = component.demoAccounts.map((acc) => acc.translationKey);
+      expect(keys).toEqual(
+        expect.arrayContaining(['sysadmin', 'finance', 'dean', 'student', 'teacher'])
+      );
+    });
+
+    it('should resolve selectedAccount case-insensitively when email has uppercase or whitespace', () => {
+      const target = component.demoAccounts[0];
+      component.onRoleSelectionChanged({
+        ...target,
+        email: `  ${target.email.toUpperCase()}  `,
+      });
+
+      expect(component.selectedAccount()?.email).toBe(target.email);
+    });
   });
 
   describe('Google SSO & Credential Authentication Flows', () => {
@@ -211,6 +228,37 @@ describe('LoginComponent', () => {
       expect(mockRouter.navigate).not.toHaveBeenCalled();
       expect(mockErrorModalService.openErrorModal).not.toHaveBeenCalled();
     });
+
+    it('should ignore admin login submission while system loading is active or form is invalid', async () => {
+      mockSystemLoadingSignal.set(true);
+      component.onAdminLoginSubmitted();
+      await fixture.whenStable();
+      expect(mockAuthService.signInWithUserAccount).not.toHaveBeenCalled();
+
+      // Reset loading but leave email/password empty so signal form validation blocks submit
+      mockSystemLoadingSignal.set(false);
+      component.onRoleSelectionChanged(null);
+      component.onAdminLoginSubmitted();
+      await fixture.whenStable();
+      expect(mockAuthService.signInWithUserAccount).not.toHaveBeenCalled();
+    });
+
+    it('should open error modal when admin login fails with unexpected server error (500)', async () => {
+      const serverError = { status: 500, message: 'Internal Server Error' };
+      mockAuthService.signInWithUserAccount.mockRejectedValueOnce(serverError);
+
+      component.onRoleSelectionChanged({
+        ...component.demoAccounts[0],
+        email: 'admin@ntust.edu.tw',
+        password: 'secure_password',
+      });
+
+      component.onAdminLoginSubmitted();
+      await fixture.whenStable();
+
+      expect(mockErrorModalService.openErrorModal).toHaveBeenCalledWith(serverError);
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    });
   });
 
   describe('Account Lifecycle Routing', () => {
@@ -234,6 +282,16 @@ describe('LoginComponent', () => {
       component.updateTokenAndReRoute('token-empty', null as unknown as UserBase);
       expect(mockRouter.navigate).toHaveBeenCalledWith(['/auth']);
     });
+
+    it('should route ONBOARDING and DRAFT users to /auth/onboarding', () => {
+      const onboardingUser = createMockAuthenticatedUser({ status: UserStatus.ONBOARDING });
+      component.updateTokenAndReRoute('token-onboarding', onboardingUser);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/auth/onboarding']);
+
+      const draftUser = createMockAuthenticatedUser({ status: UserStatus.DRAFT });
+      component.updateTokenAndReRoute('token-draft', draftUser);
+      expect(mockRouter.navigate).toHaveBeenLastCalledWith(['/auth/onboarding']);
+    });
   });
 
   describe('Conditional UI Rendering & Case Study Integration', () => {
@@ -250,13 +308,13 @@ describe('LoginComponent', () => {
       expect(host.querySelector('#auth-email')).not.toBeNull();
     });
 
-    it('should navigate to /project-overview when LoginCaseStudyComponent emits exploreDossier', () => {
+    it('should navigate to /overview when LoginCaseStudyComponent emits exploreDossier', () => {
       const caseStudyDebugEl = fixture.debugElement.query(By.directive(LoginCaseStudyComponent));
       expect(caseStudyDebugEl).not.toBeNull();
 
       caseStudyDebugEl.componentInstance.exploreDossier.emit();
 
-      expect(mockRouter.navigate).toHaveBeenCalledWith(['/project-overview']);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/overview']);
     });
   });
 });

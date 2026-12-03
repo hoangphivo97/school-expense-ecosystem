@@ -1,62 +1,23 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Injector, signal, WritableSignal } from '@angular/core';
-import { ApprovalWatchOutcome, AuthRealtimeService, AuthService } from '@school-expense-ecosystem/auth/data-access';
-import { AuthSignalStore } from '@school-expense-ecosystem/shared/data-access';
-import { provideSharedTranslocoTesting } from '@school-expense-ecosystem/shared/test-utils-frontend';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { enAuth, twAuth } from '@school-expense-ecosystem/shared/assets';
-import { createMockAuthenticatedUser } from '@school-expense-ecosystem/shared/test-utils';
-import { UserBase, UserStatus } from '@school-expense-ecosystem/shared/types';
+import { provideSharedTranslocoTesting } from '@school-expense-ecosystem/shared/test-utils-frontend';
 import { WaitingApprovalComponent } from './waiting-approval.component';
-import { Subject } from 'rxjs';
-import { Router } from '@angular/router';
 
 describe('WaitingApprovalComponent', () => {
   let component: WaitingApprovalComponent;
   let fixture: ComponentFixture<WaitingApprovalComponent>;
 
-  let mockUserSignal: WritableSignal<UserBase | null>;
-  let mockAuthRealtimeService: { watchApprovalOutcome: jest.Mock };
-  let mockAuthService: { signOut: jest.Mock };
-  let mockRouter: { navigate: jest.Mock };
-  let outcome$: Subject<ApprovalWatchOutcome>;
-
   beforeEach(async () => {
-    mockUserSignal = signal<UserBase | null>(
-      createMockAuthenticatedUser({
-        uid: 'pending-user-01',
-        fullName: 'Lin Wei-Ting',
-        email: 'weiting@ntust.edu.tw',
-        status: UserStatus.PENDING,
-      })
-    );
-
-    outcome$ = new Subject<ApprovalWatchOutcome>();
-
-    mockAuthRealtimeService = {
-      watchApprovalOutcome: jest.fn(() => outcome$.asObservable()),
-    };
-
-    mockAuthService = {
-      signOut: jest.fn(),
-    };
-
-    mockRouter = {
-      navigate: jest.fn(),
-    };
-
     await TestBed.configureTestingModule({
       imports: [
         WaitingApprovalComponent,
+        NoopAnimationsModule,
         provideSharedTranslocoTesting({
           en: { auth: enAuth },
           tw: { auth: twAuth },
         }),
-      ],
-      providers: [
-        { provide: AuthRealtimeService, useValue: mockAuthRealtimeService },
-        { provide: AuthService, useValue: mockAuthService },
-        { provide: AuthSignalStore, useValue: { user: mockUserSignal } },
-        { provide: Router, useValue: mockRouter },
       ],
     }).compileComponents();
 
@@ -65,74 +26,99 @@ describe('WaitingApprovalComponent', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => {
-    outcome$.complete();
-  });
+  describe('Default Pending State & Input Interpolation', () => {
+    it('should create with default signal input values in pending verification state', () => {
+      expect(component).toBeTruthy();
+      expect(component.displayName()).toBe('Valued Educator');
+      expect(component.displayEmail()).toBe('N/A');
+      expect(component.isReverting()).toBe(false);
+      expect(component.isApproved()).toBe(false);
 
-  it('should subscribe once to watchApprovalOutcome for the active user UID', () => {
-    expect(component).toBeTruthy();
-    expect(mockAuthRealtimeService.watchApprovalOutcome).toHaveBeenCalledTimes(1);
-    expect(mockAuthRealtimeService.watchApprovalOutcome).toHaveBeenCalledWith('pending-user-01');
+      const host: HTMLElement = fixture.nativeElement;
+      const wrapper = host.querySelector('.waiting-wrapper');
+      const beaconIcon = host.querySelector('.beacon-core mat-icon');
+      const scanBeam = host.querySelector('.beacon-core .scan-beam');
+      const revertBtn = host.querySelector<HTMLButtonElement>('.revert-btn');
 
-    mockUserSignal.set(
-      createMockAuthenticatedUser({
-        uid: 'pending-user-01',
-        fullName: 'Updated Name',
-        status: UserStatus.PENDING,
-      })
-    );
-    fixture.detectChanges();
-
-    expect(mockAuthRealtimeService.watchApprovalOutcome).toHaveBeenCalledTimes(1);
-  });
-
-  it('should navigate to /dashboard when account outcome is ACTIVATED', () => {
-    const activeUser = createMockAuthenticatedUser({
-      uid: 'pending-user-01',
-      status: UserStatus.ACTIVE,
+      expect(wrapper?.classList.contains('is-approved')).toBe(false);
+      expect(beaconIcon?.textContent?.trim()).toBe('perm_identity');
+      expect(beaconIcon?.classList.contains('approved-icon')).toBe(false);
+      expect(scanBeam).not.toBeNull();
+      expect(revertBtn).not.toBeNull();
+      expect(revertBtn?.disabled).toBe(false);
     });
 
-    outcome$.next({ status: 'ACTIVATED', user: activeUser });
+    it('should render custom displayName and displayEmail inputs in greeting and message', () => {
+      fixture.componentRef.setInput('displayName', 'Vo Hoang Phi');
+      fixture.componentRef.setInput('displayEmail', 'm11315001@ntust.edu.tw');
+      fixture.detectChanges();
 
-    expect(mockRouter.navigate).toHaveBeenCalledTimes(1);
-    expect(mockRouter.navigate).toHaveBeenCalledWith(['/dashboard']);
-  });
+      const host: HTMLElement = fixture.nativeElement;
+      const greetingEl = host.querySelector('.waiting-greeting');
+      const messageEl = host.querySelector('.waiting-message');
 
-  it('should navigate to /auth/rejected with rejection reason when outcome is REJECTED', () => {
-    outcome$.next({
-      status: 'REJECTED',
-      reason: 'Student ID verification failed.',
-    });
-
-    expect(mockRouter.navigate).toHaveBeenCalledTimes(1);
-    expect(mockRouter.navigate).toHaveBeenCalledWith(['/auth/rejected'], {
-      state: {
-        status: UserStatus.REJECTED,
-        reason: 'Student ID verification failed.',
-      },
+      expect(greetingEl?.textContent).toContain('Vo Hoang Phi');
+      expect(messageEl?.textContent).toContain('m11315001@ntust.edu.tw');
     });
   });
 
-  it('should trigger signOut when outcome is FE_SESSION_EXPIRED', () => {
-    outcome$.next({ status: 'FE_SESSION_EXPIRED' });
+  describe('Revert-to-Draft Action & Reverting Loading State', () => {
+    it('should emit revertToDraft when the revert button is clicked', () => {
+      const emitSpy = jest.spyOn(component.revertToDraft, 'emit');
+      const revertBtn = fixture.nativeElement.querySelector(
+        '.revert-btn'
+      ) as HTMLButtonElement;
 
-    expect(mockAuthService.signOut).toHaveBeenCalledTimes(1);
-    expect(mockRouter.navigate).not.toHaveBeenCalled();
+      revertBtn.click();
+
+      expect(emitSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should disable revert button, show spinner, and block clicks while isReverting is true', () => {
+      const emitSpy = jest.spyOn(component.revertToDraft, 'emit');
+      fixture.componentRef.setInput('isReverting', true);
+      fixture.detectChanges();
+
+      const host: HTMLElement = fixture.nativeElement;
+      const revertBtn = host.querySelector<HTMLButtonElement>('.revert-btn');
+      const spinner = revertBtn?.querySelector('mat-spinner');
+      const editIcon = revertBtn?.querySelector('mat-icon');
+
+      expect(revertBtn?.disabled).toBe(true);
+      expect(spinner).not.toBeNull();
+      expect(editIcon).toBeNull();
+
+      revertBtn?.click();
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
   });
 
-  it('should expose user display name and email with safe fallbacks when user state is null', () => {
-    expect(component.displayName()).toBe('Lin Wei-Ting');
-    expect(component.displayEmail()).toBe('weiting@ntust.edu.tw');
+  describe('Approved Visual Confirmation Transition (isApproved = true)', () => {
+    it('should switch theme class, swap perm_identity to check_circle, remove scan beam, and hide revert button', () => {
+      const host: HTMLElement = fixture.nativeElement;
+      const initialTitle = host.querySelector('.waiting-title')?.textContent?.trim();
+      const initialPillText = host.querySelector('.realtime-pill')?.textContent?.trim();
 
-    mockUserSignal.set(null);
+      fixture.componentRef.setInput('isApproved', true);
+      fixture.detectChanges();
 
-    expect(component.displayName()).toBe('Valued Educator');
-    expect(component.displayEmail()).toBe('N/A');
-  });
+      const wrapper = host.querySelector('.waiting-wrapper');
+      const beaconIcon = host.querySelector('.beacon-core mat-icon');
+      const scanBeam = host.querySelector('.beacon-core .scan-beam');
+      const revertBtn = host.querySelector('.revert-btn');
+      const approvedTitle = host.querySelector('.waiting-title')?.textContent?.trim();
+      const approvedPillText = host.querySelector('.realtime-pill')?.textContent?.trim();
 
-  it('should delegate logout action to AuthService', () => {
-    component.handleLogout();
+      expect(wrapper?.classList.contains('is-approved')).toBe(true);
+      expect(beaconIcon?.textContent?.trim()).toBe('check_circle');
+      expect(beaconIcon?.classList.contains('approved-icon')).toBe(true);
+      expect(scanBeam).toBeNull();
+      expect(revertBtn).toBeNull();
 
-    expect(mockAuthService.signOut).toHaveBeenCalledTimes(1);
+      expect(approvedTitle).toBeTruthy();
+      expect(approvedTitle).not.toBe(initialTitle);
+      expect(approvedPillText).toBeTruthy();
+      expect(approvedPillText).not.toBe(initialPillText);
+    });
   });
 });
