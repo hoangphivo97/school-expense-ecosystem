@@ -1,6 +1,6 @@
-@if (authStore.isAuthenticated()) {
+@if (isAuthenticated()) {
   <div class="header-account-actions" *transloco="let t; prefix: 'shared.sidebar'">
-    @if (authStore.user()?.email; as email) {
+    @if (userEmail(); as email) {
       <span class="user-email-badge" [matTooltip]="email">{{ email }}</span>
     }
 
@@ -10,7 +10,7 @@
       [disabled]="isLoggingOut()"
       [matTooltip]="t('logout')"
       [attr.aria-label]="t('logout')"
-      (click)="onLogout()">
+      (click)="logout.emit()">
       <mat-icon>logout</mat-icon>
       <span class="logout-label">{{ t('logout') }}</span>
     </button>
