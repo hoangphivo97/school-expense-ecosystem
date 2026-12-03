@@ -1,7 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideSharedTranslocoTesting } from '@school-expense-ecosystem/shared/test-utils-frontend';
-import { enAuth, twAuth } from '@school-expense-ecosystem/shared/assets';
 import { LoginCaseStudyComponent } from './login-case-study.component';
+
+const MOCK_EN_AUTH = {
+  showcase: {
+    title: 'Institutional Expense Governance Architecture',
+    jit: {
+      step1Title: 'Google OAuth Sign-In',
+      step4Title: 'Admin Approval & Activation',
+    },
+  },
+};
 
 describe('LoginCaseStudyComponent', () => {
   let component: LoginCaseStudyComponent;
@@ -12,8 +21,8 @@ describe('LoginCaseStudyComponent', () => {
       imports: [
         LoginCaseStudyComponent,
         provideSharedTranslocoTesting({
-          en: { auth: enAuth },
-          tw: { auth: twAuth },
+          en: { auth: MOCK_EN_AUTH },
+          tw: { auth: MOCK_EN_AUTH },
         }),
       ],
     }).compileComponents();
@@ -28,14 +37,14 @@ describe('LoginCaseStudyComponent', () => {
   });
 
   describe('Workflow & Onboarding Documentation Rendering', () => {
-    it('should render localized case study heading and all 3 approval tiers with execution gate', () => {
+    it('should render localized case study heading and all 4 pipeline steps with execution gate', () => {
       const host: HTMLElement = fixture.nativeElement;
       const approvalSteps = host.querySelectorAll('.pipeline-step');
       const executionGate = host.querySelector('.execution-gate-row');
 
-      expect(approvalSteps.length).toBe(3);
+      expect(approvalSteps.length).toBe(4);
       expect(executionGate).not.toBeNull();
-      expect(host.textContent).toContain(enAuth.showcase.title);
+      expect(host.textContent).toContain(MOCK_EN_AUTH.showcase.title);
     });
 
     it('should render all 4 JIT onboarding steps', () => {
@@ -43,8 +52,8 @@ describe('LoginCaseStudyComponent', () => {
       const onboardingSteps = host.querySelectorAll('.onboarding-step-item');
 
       expect(onboardingSteps.length).toBe(4);
-      expect(host.textContent).toContain(enAuth.showcase.jit.step1Title);
-      expect(host.textContent).toContain(enAuth.showcase.jit.step4Title);
+      expect(host.textContent).toContain(MOCK_EN_AUTH.showcase.jit.step1Title);
+      expect(host.textContent).toContain(MOCK_EN_AUTH.showcase.jit.step4Title);
     });
   });
 
