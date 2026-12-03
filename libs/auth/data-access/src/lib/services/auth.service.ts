@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal, WritableSignal } from '@angular/core';
 import {
   Auth,
   signInWithPopup,
@@ -8,7 +8,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { LoginResponse, OnboardingData, OnboardingResponse } from '@school-expense-ecosystem/auth/types';
+import { CompleteOnboardingPayload, LoginResponse, OnboardingResponse, RevertOnboardingResponse } from '@school-expense-ecosystem/auth/types';
 import { AuthSignalStore } from '@school-expense-ecosystem/shared/data-access';
 import { API_BASE_URL } from '@school-expense-ecosystem/shared/tokens';
 import { GoogleAuthProvider } from 'firebase/auth';
@@ -30,12 +30,14 @@ export class AuthService {
   readonly isLoggingInWithEmail = signal<boolean>(false);
   readonly isLoggingInWithGoogle = signal<boolean>(false);
   readonly isOnboardingSubmitting = signal<boolean>(false);
+  readonly isRevertingToDraft = signal<boolean>(false);
 
   readonly isSystemLoading = computed(() =>
     this.isAuthInitializing() ||
     this.isLoggingInWithEmail() ||
     this.isLoggingInWithGoogle() ||
-    this.isOnboardingSubmitting()
+    this.isOnboardingSubmitting() ||
+    this.isRevertingToDraft()
   );
 
   constructor() {
@@ -73,15 +75,35 @@ export class AuthService {
     }
   }
 
-  async completeOnboarding(onboardingData: OnboardingData): Promise<OnboardingResponse> {
-    this.isOnboardingSubmitting.set(true);
+  private async executeStateTransitionRequest<T extends LoginResponse>(
+    loadingSignal: WritableSignal<boolean>,
+    endpoint: string,
+    body: unknown
+  ): Promise<T> {
+    loadingSignal.set(true);
     try {
-      return await firstValueFrom(
-        this.http.post<OnboardingResponse>(`${this.apiUrl}/onboarding`, onboardingData)
-      );
+      const response = await firstValueFrom(this.http.post<T>(endpoint, body));
+      this.authStore.updateAuthState(response.token, response.user);
+      return response;
     } finally {
-      this.isOnboardingSubmitting.set(false);
+      loadingSignal.set(false);
     }
+  }
+
+  completeOnboarding(onboardingData: CompleteOnboardingPayload): Promise<OnboardingResponse> {
+    return this.executeStateTransitionRequest<OnboardingResponse>(
+      this.isOnboardingSubmitting,
+      `${this.apiUrl}/onboarding`,
+      onboardingData
+    );
+  }
+
+  revertOnboardingToDraft(): Promise<RevertOnboardingResponse> {
+    return this.executeStateTransitionRequest<RevertOnboardingResponse>(
+      this.isRevertingToDraft,
+      `${this.apiUrl}/onboarding/revert`,
+      {}
+    );
   }
 
   async signOut() {

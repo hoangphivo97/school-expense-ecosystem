@@ -124,7 +124,7 @@ export class LoginComponent {
 
   /** Navigates to the public architectural showcase page. */
   navigateToOverview(): void {
-    this.router.navigate(['/project-overview']);
+    this.router.navigate(['/overview']);
   }
 
   /** Executes Google Workspace OAuth authentication flow. */
@@ -134,14 +134,16 @@ export class LoginComponent {
     try {
       const res = (await this.authService.signInWithGoogleAccount()) as LoginResponse;
       this.updateTokenAndReRoute(res.token, res.user);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.warn('Google OAuth authentication flow intercepted:', err);
 
-      if (err.status === 403 && err.error?.errorCode === 'AUTH_ACCOUNT_RESTRICTED') {
+      const httpErr = err as { status?: number; error?: { errorCode?: string } } | null;
+
+      if (httpErr?.status === 403 && httpErr.error?.errorCode === 'AUTH_ACCOUNT_RESTRICTED') {
         return;
       }
 
-      if (err.status === 401 || err.status === 403) return;
+      if (httpErr?.status === 401 || httpErr?.status === 403) return;
 
       this.errorModalService.openErrorModal(err);
     }
@@ -157,9 +159,10 @@ export class LoginComponent {
       try {
         const res = await this.authService.signInWithUserAccount(email, password);
         this.updateTokenAndReRoute(res.token, res.user);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.warn('Admin credential authentication flow intercepted:', err);
-        if (err.status === 401 || err.status === 403) return;
+        const httpErr = err as { status?: number } | null;
+        if (httpErr?.status === 401 || httpErr?.status === 403) return;
         this.errorModalService.openErrorModal(err);
       }
     });
@@ -174,7 +177,7 @@ export class LoginComponent {
       return;
     }
 
-    if (user.status === UserStatus.ONBOARDING) {
+    if (user.status === UserStatus.ONBOARDING || user.status === UserStatus.DRAFT) {
       this.router.navigate(['/auth/onboarding']);
     } else if (user.status === UserStatus.PENDING) {
       this.router.navigate(['/auth/waiting-approval']);

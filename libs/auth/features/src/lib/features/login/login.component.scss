@@ -8,9 +8,10 @@
   .login-split-shell {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    min-height: 100vh;
+    min-height: 100dvh;
     background-color: var(--bg-primary);
     color: var(--text-primary);
+
 
     @media (max-width: 960px) {
       grid-template-columns: 1fr;
@@ -62,7 +63,7 @@
     overflow: hidden;
     width: 100%;
     max-width: 440px;
-    padding: 32px 28px 28px;
+    padding: 24px 28px 22px;
     border-radius: 18px;
     box-sizing: border-box;
     background-color: var(--bg-secondary);
@@ -90,8 +91,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 16px;
+    gap: 8px;
+    margin-bottom: 12px;
     padding: 0;
 
     ::ng-deep .mat-mdc-card-header-text {
@@ -135,9 +136,9 @@
   .content-layout {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 14px;
     text-align: center;
-    padding: 4px 0 0;
+    padding: 2px 0 0;
   }
 
   .description-text {
@@ -304,7 +305,7 @@
   .form-layout {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 6px;
   }
 
   .field-wrapper {

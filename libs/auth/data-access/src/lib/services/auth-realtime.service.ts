@@ -1,8 +1,8 @@
-import { Injectable, inject} from '@angular/core';
+import { Injectable, inject, signal} from '@angular/core';
 import { Firestore, doc, docData } from '@angular/fire/firestore';
 import { AuthSignalStore } from '@school-expense-ecosystem/shared/data-access';
 import { UserBase } from '@school-expense-ecosystem/shared/types';
-import { catchError, filter, from, map, Observable, of, switchMap, take } from 'rxjs';
+import { catchError, filter, finalize, from, map, Observable, of, switchMap, take, tap } from 'rxjs';
 import { UserStatus } from '@school-expense-ecosystem/shared/types';
 import { AuthService } from './auth.service';
 
@@ -19,6 +19,9 @@ export class AuthRealtimeService {
   private readonly authStore = inject(AuthSignalStore);
   private readonly authService = inject(AuthService);
 
+  private readonly isActivatingSignal = signal(false);
+  readonly isActivating = this.isActivatingSignal.asReadonly();
+
   watchApprovalOutcome(uid: string): Observable<ApprovalWatchOutcome> {
     const userDocRef = doc(this.firestore, `users/${uid}`);
     const userStream$ = docData(userDocRef) as Observable<UserBase>;
@@ -30,13 +33,19 @@ export class AuthRealtimeService {
           (user.status === UserStatus.ACTIVE || user.status === UserStatus.REJECTED)
       ),
       take(1),
-      switchMap((updatedUser) => this.synchronizeSessionOutcome(updatedUser))
+      tap((updatedUser) => {
+        if (updatedUser.status === UserStatus.ACTIVE) {
+          this.isActivatingSignal.set(true);
+        }
+      }),
+      switchMap((updatedUser) => this.synchronizeSessionOutcome(updatedUser)),
+      finalize(() => this.isActivatingSignal.set(false))
     );
   }
 
   private synchronizeSessionOutcome(updatedUser: UserBase): Observable<ApprovalWatchOutcome> {
     if (updatedUser.status === UserStatus.REJECTED) {
-      this.authStore.updateAuthState(null, null);
+      this.authStore.updateAuthState(this.authStore.token(), updatedUser);
       return of({
         status: 'REJECTED',
         reason: updatedUser.reason || 'Registration onboarding credentials rejected.',

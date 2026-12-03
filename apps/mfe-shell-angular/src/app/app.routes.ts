@@ -14,7 +14,7 @@ export const routes: Routes = [
     ]
   },
   {
-    path: 'project-overview',
+    path: 'overview',
     loadComponent: () =>
       import('@school-expense-ecosystem/dashboard/features').then((m) => m.ProjectOverview),
   },

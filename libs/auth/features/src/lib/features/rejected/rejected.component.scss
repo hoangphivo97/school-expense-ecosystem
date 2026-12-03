@@ -6,6 +6,17 @@
     background-color: var(--bg-primary);
     color: var(--text-primary);
     transition: background-color 0.3s ease, color 0.3s ease;
+
+    // Fit standalone view within remaining viewport height below AuthLayout header
+    &:not(.is-embedded) {
+      min-height: calc(100dvh - 72px);
+    }
+
+    // Flatten outer wrapper when rendered inside OnboardingComponent stepper
+    &.is-embedded {
+      background-color: transparent;
+      padding-top: 0.5rem;
+    }
   }
 
   .status-card {
@@ -60,5 +71,11 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
+  }
+
+  .account-status-wrapper.is-embedded .status-card {
+    background-color: transparent;
+    border: none;
+    padding: 0.5rem 0;
   }
 }

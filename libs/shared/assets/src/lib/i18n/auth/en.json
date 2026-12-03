@@ -34,6 +34,11 @@
   "onboarding": {
     "title": "Account Onboarding",
     "description": "Please complete your profile information below to continue. This information will be reviewed by the administration before your account is activated.",
+    "steps": {
+      "profile": "Profile Setup",
+      "approval": "Admin Verification",
+      "rejected": "Registration Status"
+    },
     "fields": {
       "fullName": {
         "label": "Full Name",
@@ -90,10 +95,14 @@
   },
   "waitingApproval": {
     "title": "Verifying Your Application",
+    "approvedTitle": "Application Approved!",
     "greeting": "Hello, {{name}}",
     "message": "Your onboarding profile data linked to <span class='text-primary fw-medium'>{{email}}</span> is currently being reviewed by the administration faculty. You will be granted access to the ecosystem automatically upon confirmation.",
+    "approvedMessage": "Your institutional credentials have been verified. Preparing your workspace now...",
     "realtimeStatus": "Listening for instant validation changes...",
+    "approvedStatus": "Verification complete • Redirecting to workspace...",
     "buttons": {
+      "revertToDraft": "Edit Profile Information",
       "logout": "Log Out Account"
     }
   },
@@ -115,33 +124,36 @@
     }
   },
   "showcase": {
-    "badge": "Portfolio Case Study • RBAC & Governance",
+    "badge": "PORTFOLIO CASE STUDY • RBAC & GOVERNANCE",
     "title": "Academic Budget & Reimbursement Governance",
-    "subtitle": "An independent full-stack financial workflow engine enforcing ex-ante budget authorization, role isolation, and real-time auditability.",
+    "subtitle": "An independent full-stack financial workflow engine enforcing ex-ante budget authorization, RBAC/ABAC role isolation, and real-time auditability.",
     "approval": {
-      "heading": "Ex-Ante Approval & Reimbursement Pipeline",
-      "l3Title": "Student & Lecturer (Level 3)",
-      "l3Stage": "01 • Pre-Approval",
-      "l3Desc": "Submit a pre-purchase expense proposal with estimated budget allocation before spending.",
+      "heading": "Two-Phase Procurement & Settlement Pipeline",
+      "l3Title": "Enrolled Member (Level 3)",
+      "l3Stage": "01 • ITEMIZED DRAFT",
+      "l3Desc": "Submit an itemized pre-purchase draft with estimated TWD costs under an active Project or Event.",
+      "advisorTitle": "Advisor Teacher (Supervisor)",
+      "advisorStage": "02 • DRAFT REVIEW",
+      "advisorDesc": "Verify item legitimacy and purchase rationale before escalating to departmental budget review.",
       "l2Title": "Faculty Dean (Level 2)",
-      "l2Stage": "02 • Authorize & Lock",
-      "l2Desc": "Verify academic legitimacy and approve the request, atomically reserving departmental funds.",
-      "executionGate": "Approved → Execute purchase & upload actual receipts for settlement",
+      "l2Stage": "03 • CAP & HOLD",
+      "l2Desc": "Audit activity budget cap and atomically freeze estimated funds (holdBalance) prior to purchase.",
+      "executionGate": "Authorized → Execute purchase & scan Taiwan e-GUI invoice",
       "l1Title": "Finance Officer (Level 1)",
-      "l1Stage": "03 • Audit & Disburse",
-      "l1Desc": "Reconcile post-purchase receipts against the approved cap and disburse reimbursement."
+      "l1Stage": "04 • AUDIT & DISBURSE",
+      "l1Desc": "Verify e-GUI tax & variance data, release unused delta, and disburse via cash slot or wire batch."
     },
     "jit": {
       "heading": "Google SSO & JIT Account Provisioning",
-      "subtitle": "No manual password signup is required. First-time institutional Google logins follow an automated 4-step activation flow:",
+      "subtitle": "Level 3 end-users (Student, Teacher, Staff) follow an automated 4-step activation wizard:",
       "step1Title": "Authenticate via Google",
-      "step1Desc": "Sign in with your university Google account (@ntust.edu.tw) to verify domain identity.",
+      "step1Desc": "Sign in with your university Google account (@ntust.edu.tw) to verify institutional domain identity.",
       "step2Title": "Complete Onboarding",
-      "step2Desc": "First-time users are routed to /onboarding to bind Student/Lecturer ID and department.",
+      "step2Desc": "First-time users enter /auth/onboarding to bind Student/Teacher/Staff ID and faculty.",
       "step3Title": "Admin Verification",
-      "step3Desc": "Profile enters Pending review (/waiting-approval) until SysAdmin validates credentials.",
+      "step3Desc": "Wizard advances to Pending Review in real time until SysAdmin validates credentials (or rejects).",
       "step4Title": "Access Workspace",
-      "step4Desc": "Once Active, subsequent Google logins enter /dashboard directly with assigned RBAC permissions."
+      "step4Desc": "Once Active, subsequent Google logins enter /dashboard directly with scoped RBAC/ABAC claims."
     },
     "dossier": {
       "eyebrow": "System Architecture & R&D",

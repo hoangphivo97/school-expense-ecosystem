@@ -3,6 +3,8 @@
   <header class="auth-layout-header">
     <lib-language-switcher></lib-language-switcher>
     <lib-react-wrapper></lib-react-wrapper>
+    <lib-auth-session-control [isAuthenticated]="authStore.isAuthenticated()" [userEmail]="authStore.user()?.email"
+      [isLoggingOut]="isLoggingOut()" (logout)="onLogout()" />
   </header>
 
   <main class="auth-layout-content">

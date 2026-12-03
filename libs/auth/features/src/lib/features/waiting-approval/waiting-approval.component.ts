@@ -1,23 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { MatCardModule } from '@angular/material/card';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { ApprovalWatchOutcome, AuthRealtimeService, AuthService } from '@school-expense-ecosystem/auth/data-access';
 import { MatButton } from '@angular/material/button';
-import { AuthSignalStore } from '@school-expense-ecosystem/shared/data-access';
 import { TRANSLOCO_SCOPE, TranslocoModule } from '@jsverse/transloco';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { filter, map, switchMap, take } from 'rxjs';
-import { Router } from '@angular/router';
-import { UserStatus } from '@school-expense-ecosystem/shared/types';
+import { MatIconModule } from '@angular/material/icon';
 
 @Component({
   selector: 'lib-waiting-approval',
   standalone: true,
   imports: [
-    MatCardModule,
     MatProgressSpinnerModule,
     MatButton,
-    TranslocoModule
+    TranslocoModule,
+    MatIconModule
   ],
   templateUrl: './waiting-approval.component.html',
   styleUrl: './waiting-approval.component.scss',
@@ -27,48 +21,10 @@ import { UserStatus } from '@school-expense-ecosystem/shared/types';
   ]
 })
 export class WaitingApprovalComponent {
-  private readonly authStore = inject(AuthSignalStore);
-  private readonly authService = inject(AuthService);
-  private readonly authRealtimeService = inject(AuthRealtimeService);
-  private readonly router = inject(Router);
+  readonly displayName = input<string>('Valued Educator');
+  readonly displayEmail = input<string>('N/A');
+  readonly isReverting = input<boolean>(false);
+  readonly isApproved = input<boolean>(false);
 
-  readonly displayName = computed(() => this.authStore.user()?.fullName || 'Valued Educator');
-  readonly displayEmail = computed(() => this.authStore.user()?.email || 'N/A');
-
-  constructor(){
-    toObservable(this.authStore.user)
-      .pipe(
-        map((user) => user?.uid),
-        filter((uid): uid is string => Boolean(uid)),
-        take(1),
-        switchMap((uid) => this.authRealtimeService.watchApprovalOutcome(uid)),
-        takeUntilDestroyed()
-      )
-      .subscribe((outcome) => this.handleApprovalOutcome(outcome));
-  }
-
-  handleLogout(): void {
-    this.authService.signOut();
-  }
-
-  private handleApprovalOutcome(outcome: ApprovalWatchOutcome): void {
-    switch (outcome.status) {
-      case 'ACTIVATED':
-        void this.router.navigate(['/dashboard']);
-        break;
-
-      case 'REJECTED':
-        void this.router.navigate(['/auth/rejected'], {
-          state: {
-            status: UserStatus.REJECTED,
-            reason: outcome.reason,
-          },
-        });
-        break;
-
-      case 'FE_SESSION_EXPIRED':
-        void this.authService.signOut();
-        break;
-    }
-  }
+  readonly revertToDraft = output<void>();
 }
