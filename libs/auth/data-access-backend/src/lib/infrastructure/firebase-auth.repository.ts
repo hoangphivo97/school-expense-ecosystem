@@ -1,4 +1,4 @@
-import { Injectable, Inject, ConflictException } from '@nestjs/common';
+import { Injectable, Inject } from '@nestjs/common';
 import * as admin from 'firebase-admin';
 import { ConflictReason, IAuthIdentityCheck, IConflictResolution, OnboardingData } from '@school-expense-ecosystem/auth/types';
 import { UserBase, UserStatus } from '@school-expense-ecosystem/shared/types';
@@ -138,27 +138,30 @@ export class FirebaseAuthRepository implements AuthUserRepository {
                 return { outcome: 'STATUS_MISMATCH', currentStatus };
             }
 
+            // Read userCode index inside the transaction for both flows to serialize concurrent claims
+            const userCodeQuery = this.userCollection
+                .where('userCode', '==', data.userCode)
+                .limit(2);
+            const querySnap = await transaction.get(userCodeQuery);
+
             const now = new Date();
             const existingCreatedAt = existingCanonicalData['createdAt'];
+            const verifiedEmail = (
+                expectedEmail ?? (existingCanonicalData['email'] as string | undefined)
+            )
+                ?.trim()
+                .toLowerCase();
 
             if (shouldLink) {
-                const userCodeQuery = this.userCollection
-                    .where('userCode', '==', data.userCode)
-                    .limit(1);
-                const querySnap = await transaction.get(userCodeQuery);
+                const preCreatedDoc =
+                    querySnap.docs.find((doc) => doc.id !== uid) ?? querySnap.docs[0];
 
                 // Re-validate pre-created slot existence and ownership under transaction lock
-                if (querySnap.empty) {
+                if (!preCreatedDoc) {
                     return { outcome: 'CONFLICT', reason: ConflictReason.CAD };
                 }
 
-                const preCreatedDoc = querySnap.docs[0];
                 const preCreatedData = preCreatedDoc.data();
-                const verifiedEmail = (
-                    expectedEmail ?? (existingCanonicalData['email'] as string | undefined)
-                )
-                    ?.trim()
-                    .toLowerCase();
                 const preCreatedEmail = (preCreatedData['email'] as string | undefined)
                     ?.trim()
                     .toLowerCase();
@@ -205,7 +208,30 @@ export class FirebaseAuthRepository implements AuthUserRepository {
                 return { outcome: 'SUCCESS', user: normalizedUser };
             }
 
-            // Standard onboarding flow
+            // 2. Standard onboarding flow: verify no other user or concurrent pre-created record claimed this userCode
+            const conflictingDoc = querySnap.docs.find((doc) => {
+                const docData = doc.data();
+                return doc.id !== uid && docData['uid'] !== uid;
+            });
+
+            if (conflictingDoc) {
+                const conflictingData = conflictingDoc.data();
+                const conflictingEmail = (conflictingData['email'] as string | undefined)
+                    ?.trim()
+                    .toLowerCase();
+
+                if (
+                    !conflictingData['uid'] &&
+                    conflictingEmail &&
+                    verifiedEmail &&
+                    conflictingEmail !== verifiedEmail
+                ) {
+                    return { outcome: 'CONFLICT', reason: ConflictReason.EMWP };
+                }
+
+                return { outcome: 'CONFLICT', reason: ConflictReason.CAD };
+            }
+
             const standardFirestorePayload: Record<string, unknown> = {
                 ...data,
                 uid,

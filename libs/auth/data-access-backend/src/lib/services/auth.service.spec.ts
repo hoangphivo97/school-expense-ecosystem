@@ -250,15 +250,15 @@ describe('AuthService', () => {
         userCode: 'M11315001',
       });
 
-      authUserRepoMock.findByUid
-        .mockResolvedValueOnce(draftUser)
-        .mockResolvedValueOnce(pendingUser);
-
+      authUserRepoMock.findByUid.mockResolvedValueOnce(draftUser);
       authUserRepoMock.validateIdentityConflict.mockResolvedValue({
         isConflict: false,
         shouldLinkPreCreatedAccount: true,
       });
-      authUserRepoMock.executeOnboarding.mockResolvedValue(undefined);
+      authUserRepoMock.executeOnboarding.mockResolvedValue({
+        outcome: 'SUCCESS',
+        user: pendingUser,
+      });
 
       const result = await service.completeOnboarding(
         draftUser.uid,
@@ -266,6 +266,7 @@ describe('AuthService', () => {
         onboardingPayload
       );
 
+      expect(authUserRepoMock.findByUid).toHaveBeenCalledTimes(1);
       expect(authUserRepoMock.validateIdentityConflict).toHaveBeenCalledWith({
         uid: draftUser.uid,
         email: draftUser.email,
@@ -280,7 +281,8 @@ describe('AuthService', () => {
           userCode: onboardingPayload.userCode,
           dateOfBirth: onboardingPayload.dateOfBirth,
         },
-        true
+        true,
+        draftUser.email
       );
       expect(result).toEqual({
         token: 'signed-nestjs-jwt',
@@ -288,23 +290,23 @@ describe('AuthService', () => {
       });
     });
 
-    it('should throw UserNotFoundException when user does not exist before or after mutation', async () => {
+    it('should throw UserNotFoundException when user does not exist before or during transaction', async () => {
       authUserRepoMock.findByUid.mockResolvedValueOnce(null);
 
       await expect(
         service.completeOnboarding('missing-uid', 'test@ntust.edu.tw', onboardingPayload)
       ).rejects.toThrow(UserNotFoundException);
 
-      // Simulate missing record on post-commit reload
+      // Simulate record deleted concurrently before transaction lock completes
       const onboardingUser = createMockUser({ status: UserStatus.ONBOARDING });
-      authUserRepoMock.findByUid
-        .mockResolvedValueOnce(onboardingUser)
-        .mockResolvedValueOnce(null);
+      authUserRepoMock.findByUid.mockResolvedValueOnce(onboardingUser);
       authUserRepoMock.validateIdentityConflict.mockResolvedValue({
         isConflict: false,
         shouldLinkPreCreatedAccount: false,
       });
-      authUserRepoMock.executeOnboarding.mockResolvedValue(undefined);
+      authUserRepoMock.executeOnboarding.mockResolvedValue({
+        outcome: 'NOT_FOUND',
+      });
 
       await expect(
         service.completeOnboarding(
@@ -324,6 +326,27 @@ describe('AuthService', () => {
       ).rejects.toThrow(AccountRestrictedException);
 
       expect(authUserRepoMock.validateIdentityConflict).not.toHaveBeenCalled();
+    });
+
+    it('should throw AccountRestrictedException when transaction detects concurrent STATUS_MISMATCH', async () => {
+      const onboardingUser = createMockUser({ status: UserStatus.ONBOARDING });
+      authUserRepoMock.findByUid.mockResolvedValueOnce(onboardingUser);
+      authUserRepoMock.validateIdentityConflict.mockResolvedValue({
+        isConflict: false,
+        shouldLinkPreCreatedAccount: false,
+      });
+      authUserRepoMock.executeOnboarding.mockResolvedValue({
+        outcome: 'STATUS_MISMATCH',
+        currentStatus: UserStatus.ACTIVE,
+      });
+
+      await expect(
+        service.completeOnboarding(
+          onboardingUser.uid,
+          onboardingUser.email,
+          onboardingPayload
+        )
+      ).rejects.toThrow(AccountRestrictedException);
     });
 
     it('should throw IdentityConflictEmailException when identity conflict reason is EMWP', async () => {
@@ -350,7 +373,7 @@ describe('AuthService', () => {
       authUserRepoMock.findByUid.mockResolvedValue(onboardingUser);
       authUserRepoMock.validateIdentityConflict.mockResolvedValue({
         isConflict: true,
-        reason: 'CLAIMED' as ConflictReason,
+        reason: ConflictReason.CAD,
       });
 
       await expect(
@@ -362,6 +385,39 @@ describe('AuthService', () => {
       ).rejects.toThrow(IdentityConflictClaimedException);
 
       expect(authUserRepoMock.executeOnboarding).not.toHaveBeenCalled();
+    });
+
+    it('should map transactional CONFLICT outcomes to domain conflict exceptions', async () => {
+      const onboardingUser = createMockUser({ status: UserStatus.ONBOARDING });
+      authUserRepoMock.findByUid.mockResolvedValue(onboardingUser);
+      authUserRepoMock.validateIdentityConflict.mockResolvedValue({
+        isConflict: false,
+        shouldLinkPreCreatedAccount: true,
+      });
+
+      authUserRepoMock.executeOnboarding.mockResolvedValueOnce({
+        outcome: 'CONFLICT',
+        reason: ConflictReason.EMWP,
+      });
+      await expect(
+        service.completeOnboarding(
+          onboardingUser.uid,
+          onboardingUser.email,
+          onboardingPayload
+        )
+      ).rejects.toThrow(IdentityConflictEmailException);
+
+      authUserRepoMock.executeOnboarding.mockResolvedValueOnce({
+        outcome: 'CONFLICT',
+        reason: ConflictReason.CAD,
+      });
+      await expect(
+        service.completeOnboarding(
+          onboardingUser.uid,
+          onboardingUser.email,
+          onboardingPayload
+        )
+      ).rejects.toThrow(IdentityConflictClaimedException);
     });
   });
 
