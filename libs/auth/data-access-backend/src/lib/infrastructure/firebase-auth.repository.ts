@@ -27,6 +27,10 @@ export class FirebaseAuthRepository implements AuthUserRepository {
         return createHash('sha256').update(userCode).digest('hex');
     }
 
+    private normalizeUserCode(userCode: string): string {
+        return userCode.trim();
+    }
+
     private mapToUserBase(docId: string, data: admin.firestore.DocumentData): UserBase {
         const parseTimestamp = (value: unknown, fallback?: Date): Date | undefined => {
             if (value instanceof admin.firestore.Timestamp) {
@@ -85,10 +89,10 @@ export class FirebaseAuthRepository implements AuthUserRepository {
     }
 
     async validateIdentityConflict(check: IAuthIdentityCheck): Promise<IConflictResolution> {
+        const normalizedUserCode = this.normalizeUserCode(check.userCode);
         // Perform a highly optimized targeted query to locate an existing profile using the provided userCode
-        const codeSnap = await this.db
-            .collection('users')
-            .where('userCode', '==', check.userCode)
+        const codeSnap = await this.userCollection
+            .where('userCode', '==', normalizedUserCode)
             .limit(1)
             .get();
 
@@ -148,8 +152,11 @@ export class FirebaseAuthRepository implements AuthUserRepository {
             }
 
             // Read userCode index inside the transaction for both flows to serialize concurrent claims
-            const normalizedUserCode = data.userCode.trim();
-            const previousUserCode = (existingCanonicalData['userCode'] as string | undefined)?.trim();
+            const normalizedUserCode = this.normalizeUserCode(data.userCode);
+            const rawPreviousUserCode = existingCanonicalData['userCode'] as string | undefined;
+            const previousUserCode = rawPreviousUserCode
+                ? this.normalizeUserCode(rawPreviousUserCode)
+                : undefined;
             const claimRef = this.userCodeClaimCollection.doc(
                 this.toUserCodeClaimDocId(normalizedUserCode)
             );
