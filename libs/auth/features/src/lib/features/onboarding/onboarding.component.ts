@@ -68,7 +68,7 @@ export class OnboardingComponent implements OnInit {
       ],
     ],
     facultyId: ['', Validators.required],
-    userCode: ['', Validators.required, Validators.pattern(/\S/)],
+    userCode: ['',[ Validators.required, Validators.pattern(/\S/)]],
     dateOfBirth: [null as Date | string | null, Validators.required],
   });
 
