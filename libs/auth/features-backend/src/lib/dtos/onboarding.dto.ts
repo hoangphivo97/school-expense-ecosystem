@@ -18,6 +18,7 @@ export class OnboardingDto implements CompleteOnboardingPayload{
 
   @IsNotEmpty()
   @IsString()
+  @Matches(/\S/, { message: 'User code must contain at least one non-whitespace character.' })
   userCode!: string;
 
   @IsNotEmpty()

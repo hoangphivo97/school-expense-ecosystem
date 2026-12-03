@@ -88,8 +88,12 @@ export class FirebaseAuthRepository implements AuthUserRepository {
         return updatedUser;
     }
 
-    async validateIdentityConflict(check: IAuthIdentityCheck): Promise<IConflictResolution> {
+   async validateIdentityConflict(check: IAuthIdentityCheck): Promise<IConflictResolution> {
         const normalizedUserCode = this.normalizeUserCode(check.userCode);
+        if (!normalizedUserCode) {
+            return { isConflict: true, reason: ConflictReason.CAD, shouldLinkPreCreatedAccount: false };
+        }
+
         // Perform a highly optimized targeted query to locate an existing profile using the provided userCode
         const codeSnap = await this.userCollection
             .where('userCode', '==', normalizedUserCode)
@@ -153,6 +157,10 @@ export class FirebaseAuthRepository implements AuthUserRepository {
 
             // Read userCode index inside the transaction for both flows to serialize concurrent claims
             const normalizedUserCode = this.normalizeUserCode(data.userCode);
+            if (!normalizedUserCode) {
+                return { outcome: 'CONFLICT', reason: ConflictReason.CAD };
+            }
+            
             const rawPreviousUserCode = existingCanonicalData['userCode'] as string | undefined;
             const previousUserCode = rawPreviousUserCode
                 ? this.normalizeUserCode(rawPreviousUserCode)

@@ -68,7 +68,7 @@ export class OnboardingComponent implements OnInit {
       ],
     ],
     facultyId: ['', Validators.required],
-    userCode: ['', Validators.required],
+    userCode: ['', Validators.required, Validators.pattern(/\S/)],
     dateOfBirth: [null as Date | string | null, Validators.required],
   });
 
@@ -124,7 +124,7 @@ export class OnboardingComponent implements OnInit {
     const payload: CompleteOnboardingPayload = {
       fullName: rawValue.fullName,
       facultyId: rawValue.facultyId as FacultyId,
-      userCode: rawValue.userCode,
+      userCode: rawValue.userCode.trim(),
       dateOfBirth:
         rawValue.dateOfBirth instanceof Date
           ? rawValue.dateOfBirth.toISOString()
