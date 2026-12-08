@@ -1,60 +1,33 @@
 # NESTJS ARCHITECTURAL & DESIGN RULES
 
-Review all backend modules (`apps/backend/**`, `libs/**/features-backend`, `libs/**/data-access-backend`) against these enterprise standards.
+Enforce clean layering, database portability, strict authorization, input validation, and type safety across `apps/backend/**`, `libs/**/features-backend`, and `libs/**/data-access-backend`.
 
----
-
-## 1. Controller Layer (`features-backend`)
-- **Thin Controller Principle**: Controllers must only receive incoming requests, validate route params/DTOs, delegate logic to the injected backend service (`<feature>.service.ts`), and return formatted responses.
+## 1. Controller & Authorization Layer (`features-backend`)
+- **Thin Controller Principle**: Controllers only parse validated inputs, delegate execution to an injected domain service (`<feature>.service.ts`), and return typed domain responses.
+- **Mandatory RBAC Decorators**: Any controller protected by `RolesGuard` MUST declare explicit `@Roles(...)` metadata on the controller or individual route handlers. Never leave guarded endpoints without `@Roles(...)`.
 - **Forbidden in Controllers**:
-  - Direct business calculations or data transformations.
-  - Injecting database instances or repositories directly.
-  - Catching generic errors to return ad-hoc status payloads.
-
----
+  - Business logic, financial calculations, or manual data mapping.
+  - Direct injection of repositories (abstract or concrete) or database instances.
+  - Ad-hoc `try/catch` blocks returning raw HTTP status objects instead of letting domain exceptions propagate to the global exception filter.
 
 ## 2. Input Validation & DTO Architecture (`features-backend/src/lib/dtos`)
-- **Mandatory Validation**: Every request payload (`@Body()`, `@Query()`, `@Param()`) MUST use an explicit DTO class.
-- **Validation Decorators**: All DTO fields must be decorated with `class-validator` rules (`@IsString()`, `@IsNumber()`, `@IsNotEmpty()`, `@IsOptional()`, etc.).
-- **Coercion**: Use `@Type(() => Number)` or `@Type(() => Date)` from `class-transformer` for query and path parameters.
-- **Strict Whitelist**: Raw `any` or loose inline object parameters in controllers are prohibited.
+- **Explicit DTOs**: Every `@Body()`, `@Query()`, and `@Param()` parameter MUST be typed with a dedicated DTO class implementing or deriving from `@school-expense-ecosystem/<domain>/types`.
+- **Validation & Coercion**:
+  - Decorate all DTO properties with `class-validator` rules (`@IsString()`, `@IsNumber()`, `@IsEnum()`, `@Min()`, `@IsNotEmpty()`, `@IsOptional()`).
+  - Use `@Type(() => Number)` or `@Type(() => Date)` from `class-transformer` on `@Query()` and `@Param()` DTOs.
 
----
-
-## 3. Domain Service Layer (`data-access-backend/src/lib/services`)
-- **Repository Abstraction Dependency**:
-  - Domain services (`<feature>.service.ts`) MUST depend exclusively on abstract repository classes (e.g., `ProjectRepository` in `repositories/abstracts/`).
-  - **Zero Tolerance**: Directly injecting concrete implementations (e.g., `FirestoreProjectRepository`, `FirebaseBaseRepository`) into a domain service is strictly prohibited.
-- **Dependency Injection**: Use standard constructor injection with readonly tokens. Never use `new MyService()` or manual instantiation.
-- **Domain Exceptions**: When validation fails or business rules are violated, throw strongly typed exceptions located in `data-access-backend/src/lib/exceptions/` (e.g., `ProjectNotFoundException`, `ProjectRosterLockedException`).
-- **Logging**: Use NestJS `Logger` (`private readonly logger = new Logger(ServiceName.name)`). Disallow `console.log`.
-
----
+## 3. Domain Service & Policy Layer (`data-access-backend`)
+- **Strict Abstract Repository Dependency (Database Portability)**:
+  - Domain services (`<feature>.service.ts`) MUST depend exclusively on `abstract` repository contracts defined in `repositories/abstracts/` (e.g., `DepartmentFundRepository`).
+  - **Zero Tolerance**: Injecting concrete infrastructure implementations (e.g., `FirestoreDepartmentFundRepository`) or `BaseFirestoreRepository` into a domain service is strictly prohibited.
+- **Dependency Injection**: Use standard constructor injection with `private readonly` tokens. Never instantiate services or repositories manually with `new`.
+- **Resource-Level Authorization (ReBAC)**: Separate role checks (`@Roles`) from resource scope/ownership checks (e.g., verifying `user.facultyId === targetFacultyId` for `LEVEL_2_DEAN`) using dedicated policy classes or explicit service guards.
+- **Domain Exceptions**: Throw strongly typed domain exceptions defined in `data-access-backend/src/lib/exceptions/` (extending NestJS `HttpException` subclasses) when business invariants fail.
+- **Structured Logging**: Use NestJS `Logger` (`private readonly logger = new Logger(ServiceName.name)`). `console.log` is strictly forbidden.
 
 ## 4. Strict Type Safety & Testing Standards
-- **No `any` or Non-null Assertions**: Strict prohibition of `@typescript-eslint/no-explicit-any` and `!`. Use `unknown` or explicit generics.
-- **Double-Assertion Casting**: When type conversion or test mocking requires type coercion, use double-assertion casting (`as unknown as TargetType`).
-- **Test Middleware & Context**: Test request mocks must strictly type `req.user` using `AuthenticatedUser` instead of raw `any`. Unused imports (`supertest`) must be purged.
-
----
-
-## 5. OUTPUT CONTRACT
-
-Before formulating your final verdict, review the backend changes against these rules.
-
-### If ANY architectural violation, unhandled `any`, or rule breach is detected:
-You MUST start your response immediately with:
-`VERDICT: CHANGES_REQUESTED`
-
-Followed by:
-- **File**: `<relative file path>`
-- **Problem**: `<line number and offending code snippet>`
-- **Root Cause**: `<architectural rationale>`
-- **Suggested Fix**: `<concise diff with English comments>`
-
-### If and ONLY if ALL rules pass cleanly:
-You MUST start your response immediately with:
-`VERDICT: APPROVED`
-
-Followed by:
-- **Summary of Strengths**: 2-4 concise bullet points highlighting clean NestJS architecture.
+- **Zero `any` & Non-Null Assertions**: `@typescript-eslint/no-explicit-any` and postfix `!` are strictly prohibited across both production (`*.ts`) and test (`*.spec.ts`) files.
+- **Production Type Narrowing**: In production code (`*.ts`), double-assertion casting (`as unknown as TargetType`) is forbidden. Use `unknown`, generics, or explicit Type Guard predicates (`value is TargetType`).
+- **Test Mocking (`*.spec.ts`)**:
+  - Double-assertion casting (`as unknown as TargetType`) is permitted **exclusively inside `*.spec.ts` files** when constructing partial mock objects.
+  - Always type mock authenticated users strictly with `AuthenticatedUser` and purge unused imports.
