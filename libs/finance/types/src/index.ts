@@ -7,3 +7,4 @@ export * from './lib/interfaces/budget-audit.interface';
 export * from './lib/interfaces/budget.interface';
 
 export * from './lib/payloads/department-fund.payload';
+export * from './lib/payloads/budget-audit.payload';
