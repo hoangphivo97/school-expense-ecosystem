@@ -10,5 +10,6 @@ export const createMockAuthenticatedUser = (
     status: UserStatus.ACTIVE,
     fullName: 'Default user Name',
     userCode: 'USER_FIT_01',
+    email: "tester@gmail.com",
     ...overrides,
 });

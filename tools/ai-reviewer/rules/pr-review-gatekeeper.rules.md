@@ -12,6 +12,7 @@ Audit ONLY the changed lines in the provided git diff against the applicable rul
 - `nestjs.rules.md` (`apps/backend/**`, `libs/**/features-backend/**`, `libs/**/data-access-backend/**`, `libs/**/guards-backend/**`)
 - `angular.rules.md` (`apps/mfe-shell-angular/**`, `libs/*/{features,ui,data-access,guards-frontend,utils}/**`)
 - `react.rules.md` (`apps/mfe-remote-react/**`, `libs/**/ui-react/**`)
+- `shared-catalog.md` (all `*.ts`, `*.tsx` — enforce `[SHARED-DRY-01]` reuse of existing shared utilities)
 
 ## Audit Guardrails
 - **Diff-Only Scope**: Never report issues on untouched legacy lines outside the git diff unless the diff directly breaks their contract.
