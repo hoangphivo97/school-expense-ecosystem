@@ -34,7 +34,7 @@ Every library under `libs/<domain>/` must serve a single architectural role and 
    - **Constraints**: Forbidden from importing Angular, React, or browser APIs.
 5. **`features` (`type:features` — Frontend Smart Layer)**:
    - **Contents**: Routable pages, smart containers, modals/drawers, and route configs (`*.routes.ts`).
-   - **Constraints**: Orchestrate state via `data-access` Signal Stores; forbidden from injecting `HttpClient` or calling `*-api.service.ts` directly.
+   - **Constraints**: Use `data-access` Signal Stores for shared, multi-component, or paginated state; direct `*-api.service.ts` / `httpResource` calls are allowed for isolated single-component actions. Forbidden from injecting raw `HttpClient`.
 6. **`features-backend` (`type:features` — Backend Presentation Layer)**:
    - **Contents**: NestJS controllers (`*.controller.ts`), validated DTOs (`dtos/**`), and endpoint decorators.
    - **Constraints**: Forbidden from containing business logic, financial calculations, or direct database access.

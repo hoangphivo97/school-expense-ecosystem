@@ -27,7 +27,7 @@ Enforce modern Angular v22+ reactivity, strict Nx layer boundaries, pragmatic co
 
 ## 3. Angular v22+ Reactivity, RxJS Interop & Routing
 - **[NG-FW-01] v22 Defaults**: Omit `standalone: true` and `changeDetection: ChangeDetectionStrategy.OnPush` in `@Component` metadata (both are enabled by default in Angular v22+).
-- **[NG-FW-02] Dependency Injection**: Always use `inject()`. Constructor parameter injection is forbidden. Use `@Injectable({ providedIn: 'root' })` for singleton services and Signal Stores.
+- **[NG-FW-02] External Template & Style Files**: Always separate component markup and styles into dedicated `.html` and `.scss` files using `templateUrl` and singular `styleUrl`. Inline `template` and `styles` are forbidden in production components (permitted only for minimal test-host wrappers inside `*.spec.ts`).
 - **[NG-FW-03] Signal-First Component APIs**: Use `input()`, `input.required()`, `output()`, `model()`, and `@Component({ host: { ... } })`. Legacy `@Input()`, `@Output()`, `EventEmitter`, `@HostBinding`, and `@HostListener` are forbidden.
 - **[NG-FW-04] Synchronous State & Declarative Reads (Signals)**: Use `signal()`, `computed()`, and `linkedSignal()` for synchronous UI/domain state, and `httpResource` / `rxResource` for declarative read queries. Never call `.mutate()` on signals (use `.set()` or `.update()`).
 - **[NG-FW-05] Asynchronous Streams & RxJS Interop**: Reserve RxJS (`Observable`) for time-based event streams (`debounceTime`, `throttleTime`), request cancellation/race-condition control (`switchMap`), real-time listeners (e.g., Firestore `onSnapshot`), and imperative HTTP mutations (`POST`/`PUT`/`DELETE` in `*-api.service.ts`). Bridge streams into Signals at the Store boundary via `toSignal()` (always provide `initialValue` unless `requireSync: true`), and use `toObservable()` only when driving an async pipeline from a Signal. Avoid manual `.subscribe()` in components; if unavoidable, clean up with `takeUntilDestroyed()`.
@@ -48,7 +48,10 @@ Enforce modern Angular v22+ reactivity, strict Nx layer boundaries, pragmatic co
 
 ## 6. Nx Frontend Layer Boundaries (Hard Constraints)
 - **[NG-NX-01] Dumb UI (`libs/*/ui/*`)**: Pure presentational components using `input()` and `output()` only. Forbidden from injecting Signal Stores, API services, `HttpClient`, or `Router`.
-- **[NG-NX-02] Smart Features (`libs/*/features/*`)**: Orchestrate UI state through domain Signal Stores in `libs/*/data-access`. Forbidden from injecting `HttpClient` or calling `*-api.service.ts` directly.
+- **[NG-NX-02] Smart Features (`libs/*/features/*`)**:
+  - Use a domain Signal Store (`libs/*/data-access`) whenever state is shared across 2+ components, persists across route/tab navigation, or manages pagination/filter state.
+  - Direct calls to stateless `*-api.service.ts` methods (or `httpResource`) are permitted inside Smart Features for isolated, single-component ephemeral actions (e.g., modal submission, join-code check, file export).
+  - Injecting raw `HttpClient` directly into `features` components is strictly forbidden.
 - **[NG-NX-03] Centralized Master Data**: Consume shared lookup data (faculties, categories, fiscal years) directly from `MasterDataStore` signals (`masterDataStore.faculties()`). Duplicate API fetches in feature libraries are forbidden.
 
 ## 7. Unit Testing (`*.spec.ts`)

@@ -16,7 +16,7 @@ Audit ONLY the changed lines in the provided git diff against the applicable rul
 
 ## Audit Guardrails
 - **Diff-Only Scope**: Never report issues on untouched legacy lines outside the git diff unless the diff directly breaks their contract.
-- **Respect YAGNI & Co-location**: Do NOT request extracting single-use helpers, mappers, or UI checks into separate files (`[NG-ORG-01]`, `[RCT-ORG-01]`).
+- **Respect YAGNI & Co-location**: Do NOT request extracting single-use helpers, mappers, or UI checks into separate files (`[NG-ORG-01]`, `[RCT-ORG-01]`), or forcing Signal Stores for isolated single-component API calls (`[NG-NX-02]`).
 - **Severity Classification**:
   - `[BLOCKING]`: Security/RBAC/ReBAC gaps, missing `@CurrentUser()` trust checks, financial mutations outside `runTransaction()`, Firestore SDK leaks, Nx boundary/circular violations, `any` or `!` usage, legacy Angular/React APIs, or hardcoded colors/UI text.
   - `[NIT]`: Non-critical improvements (optional `aria-label` refinements, minor readability suggestions).
