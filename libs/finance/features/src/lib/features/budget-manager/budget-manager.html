@@ -1,84 +1,265 @@
-<div class="max-w-7xl mx-auto p-6 mt-6">
-  <!-- <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-    
-    <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-      <h2 class="text-xl font-bold text-gray-800 tracking-tight mb-1">ACTIVE FACULTY BUDGETS</h2>
-      <p class="text-xs text-gray-400 mb-6">Real-time financial status tracking for the current fiscal year.</p>
+<lib-header></lib-header>
 
-      @if (deployedBudgets.length === 0) {
-        <div class="flex flex-col items-center justify-center p-12 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50">
-          <p class="text-sm text-gray-500 font-medium">No budgets deployed yet. Use the manager panel to initialize.</p>
+<div class="budget-manager-layout-root">
+  <lib-filter
+    [configs]="budgetFilterConfigs()"
+    [value]="activeFilters()"
+    (filterChange)="onBudgetFiltersChanged($event)"
+  >
+    @if (budgetStore.canMutateFunds()) {
+      <button
+        primaryAction
+        mat-flat-button
+        color="primary"
+        type="button"
+        [disabled]="budgetStore.uninitializedFaculties().length === 0"
+        (click)="openInitializeDialog()"
+      >
+        <mat-icon>add</mat-icon>
+        {{ 'finance.budgetManager.actions.initializeFund' | transloco }}
+      </button>
+    }
+  </lib-filter>
+
+  <div class="budget-kpi-grid">
+    <div class="card budget-kpi-card budget-kpi-card--primary shadow-sm rounded-4">
+      <div class="kpi-card-body">
+        <div class="kpi-icon-box kpi-icon-box--primary">
+          <mat-icon>account_balance</mat-icon>
         </div>
-      } @else {
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-gray-100 text-xs font-semibold text-gray-400 uppercase tracking-wider">
-                <th class="py-3 px-4">Faculty / Department</th>
-                <th class="py-3 px-4 text-right">Students</th>
-                <th class="py-3 px-4 text-right">Quota / Head</th>
-                <th class="py-3 px-4 text-right">Total Ceiling</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-50 text-sm text-gray-600">
-              @for (budget of deployedBudgets(); track budget.id) {
-                <tr class="hover:bg-gray-50/70 transition-colors">
-                  <td class="py-4 px-4 font-semibold text-gray-800">{{ budget.facultyName }}</td>
-                  <td class="py-4 px-4 text-right font-mono">{{ budget.studentCount }}</td>
-                  <td class="py-4 px-4 text-right font-mono text-gray-500">{{ budget.quotaPerStudent | currency:'VND':'symbol':'1.0-0' }}</td>
-                  <td class="py-4 px-4 text-right font-bold font-mono text-blue-600">{{ budget.totalBudgetCeiling | currency:'VND':'symbol':'1.0-0' }}</td>
-                </tr>
+        <div class="kpi-content">
+          <span class="kpi-label">{{ 'finance.budgetManager.kpis.totalCeiling' | transloco }}</span>
+          <div class="kpi-value data-text-primary">
+            {{ budgetStore.summaryTotals().totalBudget | number: '1.0-0' }}
+            <span class="kpi-currency">TWD</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card budget-kpi-card budget-kpi-card--warning shadow-sm rounded-4">
+      <div class="kpi-card-body">
+        <div class="kpi-icon-box kpi-icon-box--warning">
+          <mat-icon>lock_clock</mat-icon>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">{{ 'finance.budgetManager.kpis.allocated' | transloco }}</span>
+          <div class="kpi-value kpi-warning">
+            {{ budgetStore.summaryTotals().allocatedBudget | number: '1.0-0' }}
+            <span class="kpi-currency">TWD</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card budget-kpi-card budget-kpi-card--success shadow-sm rounded-4">
+      <div class="kpi-card-body">
+        <div class="kpi-icon-box kpi-icon-box--success">
+          <mat-icon>savings</mat-icon>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">{{ 'finance.budgetManager.kpis.remaining' | transloco }}</span>
+          <div class="kpi-value kpi-success">
+            {{ budgetStore.summaryTotals().remainingBudget | number: '1.0-0' }}
+            <span class="kpi-currency">TWD</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div
+    class="card budget-grid-card shadow-sm rounded-4 overflow-hidden"
+    [seLoading]="budgetStore.isLoading()"
+  >
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table
+          mat-table
+          [dataSource]="budgetStore.viewFunds()"
+          class="w-100 synchronized-material-table"
+        >
+          <ng-container matColumnDef="facultyCode">
+            <th mat-header-cell *matHeaderCellDef class="py-3 px-4 table-column-header">
+              {{ 'finance.budgetManager.headers.facultyCode' | transloco }}
+            </th>
+            <td mat-cell *matCellDef="let fund" class="py-3 px-4 identity-code-wrapper">
+              <code>{{ fund.facultyId }}</code>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="facultyName">
+            <th mat-header-cell *matHeaderCellDef class="py-3 table-column-header">
+              {{ 'finance.budgetManager.headers.facultyName' | transloco }}
+            </th>
+            <td mat-cell *matCellDef="let fund" class="py-3 fw-semibold data-text-primary">
+              {{ fund.facultyName }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef class="py-3 table-column-header">
+              {{ 'finance.budgetManager.headers.status' | transloco }}
+            </th>
+            <td mat-cell *matCellDef="let fund" class="py-3">
+              <span
+                class="badge badge-fund-status"
+                [class.fund-status-active]="fund.status === 'ACTIVE'"
+                [class.fund-status-frozen]="fund.status === 'FROZEN'"
+                [class.fund-status-closed]="fund.status === 'CLOSED'"
+              >
+                {{ 'finance.budgetManager.statuses.' + fund.status | transloco }}
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="totalBudget">
+            <th mat-header-cell *matHeaderCellDef class="py-3 text-end table-column-header">
+              {{ 'finance.budgetManager.headers.totalBudget' | transloco }}
+            </th>
+            <td mat-cell *matCellDef="let fund" class="py-3 text-end font-monospace data-text-primary">
+              {{ fund.totalBudget | number: '1.0-0' }} TWD
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="allocatedBudget">
+            <th mat-header-cell *matHeaderCellDef class="py-3 text-end table-column-header">
+              {{ 'finance.budgetManager.headers.allocatedBudget' | transloco }}
+            </th>
+            <td mat-cell *matCellDef="let fund" class="py-3 text-end font-monospace data-text-secondary">
+              <div class="utilization-cell">
+                <span>{{ fund.allocatedBudget | number: '1.0-0' }} TWD</span>
+                <div class="utilization-bar-row">
+                  <div class="utilization-track">
+                    <div
+                      class="utilization-fill"
+                      [class.utilization-fill--high]="fund.utilizationRate >= 85"
+                      [class.utilization-fill--medium]="fund.utilizationRate >= 60 && fund.utilizationRate < 85"
+                      [style.width.%]="fund.utilizationRate > 100 ? 100 : fund.utilizationRate"
+                    ></div>
+                  </div>
+                  <span class="utilization-percent">{{ fund.utilizationRate }}%</span>
+                </div>
+              </div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="remainingBudget">
+            <th mat-header-cell *matHeaderCellDef class="py-3 text-end table-column-header">
+              {{ 'finance.budgetManager.headers.remainingBudget' | transloco }}
+            </th>
+            <td mat-cell *matCellDef="let fund" class="py-3 text-end font-monospace fw-semibold remaining-cell">
+              {{ fund.remainingBudget | number: '1.0-0' }} TWD
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="updatedAt">
+            <th mat-header-cell *matHeaderCellDef class="py-3 table-column-header">
+              {{ 'finance.budgetManager.headers.updatedAt' | transloco }}
+            </th>
+            <td mat-cell *matCellDef="let fund" class="py-3 data-text-secondary">
+              {{ fund.updatedAt | date: 'dd/MM/yyyy' }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="action">
+            <th mat-header-cell *matHeaderCellDef class="py-3 px-4 table-column-header"></th>
+            <td
+              mat-cell
+              *matCellDef="let fund"
+              class="py-3 px-4 action-column"
+              (click)="$event.stopPropagation()"
+            >
+              <div class="d-flex align-items-center justify-content-end gap-1">
+                <button
+                  mat-icon-button
+                  type="button"
+                  class="action-icon-btn action-history"
+                  [matTooltip]="'finance.budgetManager.actions.viewHistory' | transloco"
+                  [attr.aria-label]="'finance.budgetManager.actions.viewHistory' | transloco"
+                  (click)="openAuditDrawer(fund)"
+                >
+                  <mat-icon class="action-icon">history</mat-icon>
+                </button>
+
+                @if (budgetStore.canMutateFunds()) {
+                  <button
+                    mat-icon-button
+                    type="button"
+                    class="action-icon-btn action-topup"
+                    [disabled]="fund.status !== 'ACTIVE'"
+                    [matTooltip]="'finance.budgetManager.actions.topUp' | transloco"
+                    [attr.aria-label]="'finance.budgetManager.actions.topUp' | transloco"
+                    (click)="openAdjustDialog(fund, 'TOP_UP')"
+                  >
+                    <mat-icon class="action-icon">add_circle_outline</mat-icon>
+                  </button>
+
+                  <button
+                    mat-icon-button
+                    type="button"
+                    class="action-icon-btn action-deduct"
+                    [disabled]="fund.status !== 'ACTIVE' || fund.remainingBudget <= 0"
+                    [matTooltip]="'finance.budgetManager.actions.deduct' | transloco"
+                    [attr.aria-label]="'finance.budgetManager.actions.deduct' | transloco"
+                    (click)="openAdjustDialog(fund, 'DEDUCTION')"
+                  >
+                    <mat-icon class="action-icon">remove_circle_outline</mat-icon>
+                  </button>
+                }
+              </div>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr
+            mat-row
+            *matRowDef="let row; columns: displayedColumns"
+            (click)="openAuditDrawer(row)"
+          ></tr>
+
+          <tr class="mat-mdc-no-data-row" *matNoDataRow>
+            <td [attr.colspan]="displayedColumns.length">
+              @let errKey = budgetStore.errorMessage();
+              @if (errKey) {
+                <div
+                  class="themed-alert danger d-flex align-items-center justify-content-between m-4 p-3 rounded-3"
+                  role="alert"
+                >
+                  <div class="d-flex align-items-center gap-2">
+                    <mat-icon class="fs-5 w-auto h-auto flex-shrink-0">error_outline</mat-icon>
+                    <span>{{ errKey | transloco }}</span>
+                  </div>
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    class="retry-btn fw-semibold"
+                    (click)="triggerRefresh()"
+                  >
+                    {{ 'finance.budgetManager.actions.retry' | transloco }}
+                  </button>
+                </div>
+              } @else if (!budgetStore.isLoading()) {
+                <div
+                  class="empty-state-wrapper d-flex flex-column align-items-center justify-content-center text-center py-5"
+                >
+                  <div class="empty-icon-box mb-3">
+                    <mat-icon class="material-icons-outlined">account_balance_wallet</mat-icon>
+                  </div>
+                  <h3 class="empty-title m-0">
+                    {{ 'finance.budgetManager.feedback.emptyTitle' | transloco }}
+                  </h3>
+                  <p class="empty-subtitle px-3">
+                    {{ 'finance.budgetManager.feedback.emptySubtitle' | transloco }}
+                  </p>
+                </div>
               }
-            </tbody>
-          </table>
-        </div>
-      }
+            </td>
+          </tr>
+        </table>
+      </div>
     </div>
-
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 h-fit">
-      <h2 class="text-lg font-bold text-gray-800 tracking-tight mb-1">INITIALIZE BUDGET</h2>
-      <p class="text-xs text-gray-400 mb-6">Deploy new top-down foundational ceiling caps.</p>
-
-      <form (submit)="onSubmit($event)" class="space-y-4">
-        <div class="flex flex-col gap-1.5">
-          <label for="facultyId" class="text-xs font-semibold text-gray-600">Target Faculty:</label>
-          <select id="facultyId" [formField]="budgetForm.facultyId" class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg outline-none bg-gray-50 focus:border-blue-500">
-            <option value="">-- Select Department --</option>
-            @for (fac of faculties; track fac.id) {
-              <option [value]="fac.id">{{ fac.name }}</option>
-            }
-          </select>
-          @if (budgetForm.facultyId().touched() && budgetForm.facultyId().invalid()) {
-            <div class="text-[11px] text-red-500 font-medium">Selecting a target faculty is required.</div>
-          }
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-          <label for="studentCount" class="text-xs font-semibold text-gray-600">Active Student Count:</label>
-          <input id="studentCount" type="number" [formField]="budgetForm.studentCount" placeholder="e.g., 1500" class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg outline-none focus:border-blue-500" />
-          @if (budgetForm.studentCount().touched() && budgetForm.studentCount().invalid()) {
-            <div class="text-[11px] text-red-500 font-medium">Must be a valid positive integer.</div>
-          }
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-          <label for="quotaPerStudent" class="text-xs font-semibold text-gray-600">Quota per Student (VND):</label>
-          <input id="quotaPerStudent" type="number" [formField]="budgetForm.quotaPerStudent" placeholder="e.g., 200000" class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg outline-none focus:border-blue-500" />
-          @if (budgetForm.quotaPerStudent().touched() && budgetForm.quotaPerStudent().invalid()) {
-            <div class="text-[11px] text-red-500 font-medium">Standard quota allocation is required.</div>
-          }
-        </div>
-
-        <div class="p-3 bg-blue-50/50 border border-blue-100 rounded-lg flex justify-between items-center my-4">
-          <span class="text-xs font-semibold text-blue-800">Projection:</span>
-          <span class="text-base font-bold font-mono text-blue-900">{{ computedTotalCeiling() | currency:'VND':'symbol':'1.0-0' }}</span>
-        </div>
-
-        <button type="submit" [disabled]="budgetForm().invalid()" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white font-bold rounded-lg transition-colors shadow-sm text-xs uppercase tracking-wider">
-          DEPLOY BUDGET
-        </button>
-      </form>
-    </div>
-
-  </div> -->
+  </div>
 </div>
+
+<lib-footer></lib-footer>

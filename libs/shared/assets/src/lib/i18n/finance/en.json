@@ -1,0 +1,86 @@
+{
+  "budgetManager": {
+    "title": "Department Budget Management",
+    "subtitle": "Allocate, replenish, and audit annual TWD budget ceilings across institutional faculties.",
+    "deanSubtitle": "Read-only fiscal overview and audit ledger for your assigned faculty.",
+    "filters": {
+      "fiscalYear": "Fiscal Year",
+      "faculty": "Faculty",
+      "allFaculties": "All Faculties"
+    },
+    "kpis": {
+      "totalCeiling": "Total Budget Ceiling",
+      "allocated": "Allocated / Committed",
+      "remaining": "Available Remaining Balance"
+    },
+    "headers": {
+      "facultyCode": "Faculty Code",
+      "facultyName": "Faculty / Department",
+      "status": "Fund Status",
+      "totalBudget": "Total Ceiling",
+      "allocatedBudget": "Allocated",
+      "remainingBudget": "Remaining Balance",
+      "updatedAt": "Last Updated"
+    },
+    "statuses": {
+      "ACTIVE": "Active",
+      "FROZEN": "Frozen",
+      "CLOSED": "Closed"
+    },
+    "fields": {
+      "faculty": "Target Faculty",
+      "totalBudgetTwd": "Initial Budget Ceiling (TWD)",
+      "adjustmentAmountTwd": "Adjustment Amount (TWD)",
+      "referenceDocType": "Reference Document Type",
+      "referenceDocNo": "Reference Document No.",
+      "reason": "Administrative Reason"
+    },
+    "actions": {
+      "initializeFund": "Initialize Faculty Fund",
+      "viewHistory": "View Audit Ledger",
+      "topUp": "Top Up Budget",
+      "deduct": "Deduct Budget",
+      "retry": "Retry Connection",
+      "cancel": "Cancel",
+      "close": "Close",
+      "confirmInitialize": "Confirm Initialization",
+      "confirmTopUp": "Confirm Top-Up",
+      "confirmDeduct": "Confirm Deduction"
+    },
+    "dialogs": {
+      "initialize": {
+        "title": "Initialize Annual Faculty Budget"
+      },
+      "topUp": {
+        "title": "Top Up Faculty Budget"
+      },
+      "deduct": {
+        "title": "Deduct Faculty Budget"
+      }
+    },
+    "auditDrawer": {
+      "title": "Budget Audit Ledger",
+      "empty": "No ledger transactions recorded for this faculty fund yet.",
+      "remainingTransition": "Remaining Balance",
+      "loadMore": "Load Older Entries"
+    },
+    "feedback": {
+      "emptyTitle": "No Faculty Budgets Found",
+      "emptySubtitle": "No departmental budget ceilings have been initialized for the selected fiscal year."
+    },
+    "notifications": {
+      "initializeSuccess": "Faculty annual budget initialized successfully.",
+      "topUpSuccess": "Budget top-up committed to ledger.",
+      "deductSuccess": "Budget deduction committed to ledger."
+    },
+    "errors": {
+      "loadFailed": "Failed to synchronize departmental budget records from server.",
+      "mutationFailed": "Transaction rejected by server. Please verify fund status and balance constraints.",
+      "facultyRequired": "Target faculty selection is required.",
+      "amountMin": "Amount must be at least 1 TWD.",
+      "exceedsRemaining": "Deduction amount cannot exceed the remaining available balance.",
+      "docNoMin": "Reference document number must be at least 3 characters.",
+      "reasonMin": "Administrative reason must be at least 5 characters."
+    }
+  }
+}

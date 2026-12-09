@@ -1,0 +1,86 @@
+{
+  "budgetManager": {
+    "title": "院系預算額度管理",
+    "subtitle": "配置、追加、扣減及稽核各學院年度新台幣 (TWD) 預算總額度。",
+    "deanSubtitle": "檢視所屬學院之年度預算執行概況與異動稽核明細（唯讀模式）。",
+    "filters": {
+      "fiscalYear": "會計年度",
+      "faculty": "學院/科系",
+      "allFaculties": "所有學院"
+    },
+    "kpis": {
+      "totalCeiling": "預算總額度上限",
+      "allocated": "已分配 / 圈存金額",
+      "remaining": "剩餘可用餘額"
+    },
+    "headers": {
+      "facultyCode": "學院代碼",
+      "facultyName": "學院/科系名稱",
+      "status": "額度狀態",
+      "totalBudget": "預算總額度",
+      "allocatedBudget": "已分配金額",
+      "remainingBudget": "剩餘可用餘額",
+      "updatedAt": "最後更新時間"
+    },
+    "statuses": {
+      "ACTIVE": "啟用中",
+      "FROZEN": "已凍結",
+      "CLOSED": "已結案關閉"
+    },
+    "fields": {
+      "faculty": "目標學院/科系",
+      "totalBudgetTwd": "初始預算總額度 (TWD)",
+      "adjustmentAmountTwd": "異動調整金額 (TWD)",
+      "referenceDocType": "核准文件類型",
+      "referenceDocNo": "公文 / 核准文號",
+      "reason": "行政異動事由"
+    },
+    "actions": {
+      "initializeFund": "初始化學院預算",
+      "viewHistory": "檢視預算稽核明細",
+      "topUp": "追加預算額度",
+      "deduct": "扣減預算額度",
+      "retry": "重試連線",
+      "cancel": "取消",
+      "close": "關閉",
+      "confirmInitialize": "確認初始化預算",
+      "confirmTopUp": "確認追加預算",
+      "confirmDeduct": "確認扣減預算"
+    },
+    "dialogs": {
+      "initialize": {
+        "title": "初始化學院年度預算額度"
+      },
+      "topUp": {
+        "title": "追加學院預算額度"
+      },
+      "deduct": {
+        "title": "扣減學院預算額度"
+      }
+    },
+    "auditDrawer": {
+      "title": "預算異動稽核日誌",
+      "empty": "此學院預算帳戶目前尚無任何異動紀錄。",
+      "remainingTransition": "剩餘餘額變動",
+      "loadMore": "載入更多歷史紀錄"
+    },
+    "feedback": {
+      "emptyTitle": "查無學院預算資料",
+      "emptySubtitle": "所選會計年度目前尚未建立任何學院預算額度配置。"
+    },
+    "notifications": {
+      "initializeSuccess": "學院年度預算額度已成功初始化。",
+      "topUpSuccess": "預算追加交易已成功寫入稽核帳本。",
+      "deductSuccess": "預算扣減交易已成功寫入稽核帳本。"
+    },
+    "errors": {
+      "loadFailed": "無法從伺服器同步學院預算額度資料。",
+      "mutationFailed": "伺服器拒絕此筆預算異動，請確認帳戶狀態與可用餘額限制。",
+      "facultyRequired": "必須選擇目標學院/科系。",
+      "amountMin": "金額必須大於或等於 1 TWD。",
+      "exceedsRemaining": "扣減金額不可超過目前剩餘可用餘額。",
+      "docNoMin": "核准文號長度至少需 3 個字元。",
+      "reasonMin": "行政異動事由長度至少需 5 個字元。"
+    }
+  }
+}

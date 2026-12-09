@@ -1,58 +1,131 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { TRANSLOCO_SCOPE, TranslocoModule } from '@jsverse/transloco';
+import { BudgetStore, DepartmentFundViewItem } from '@school-expense-ecosystem/finance/data-access';
+import { MasterDataStore } from '@school-expense-ecosystem/shared/data-access';
+import { FacultyId, FilterFieldConfig } from '@school-expense-ecosystem/shared/types';
+import {
+  FilterComponent,
+  FooterComponent,
+  HeaderComponent,
+  LoadingDirective,
+} from '@school-expense-ecosystem/shared/ui';
+
+export interface BudgetFilterState {
+  year?: number | string;
+  facultyId?: FacultyId | 'ALL';
+}
 
 @Component({
   selector: 'lib-budget-manager',
-  imports: [CommonModule],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    MatButtonModule,
+    MatIconModule,
+    MatTableModule,
+    MatTooltipModule,
+    TranslocoModule,
+    HeaderComponent,
+    FilterComponent,
+    FooterComponent,
+    LoadingDirective,
+  ],
   templateUrl: './budget-manager.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './budget-manager.scss',
+  providers: [
+    { provide: TRANSLOCO_SCOPE, useValue: 'finance' }
+  ]
 })
-export class BudgetManager {
+export class BudgetManager implements OnInit {
+  readonly budgetStore = inject(BudgetStore);
+  private readonly masterDataStore = inject(MasterDataStore);
 
-  // readonly faculties = [
-  //   { id: FacultyId.FIT, name: 'Faculty of Information Technology' },
-  //   { id: FacultyId.FBE, name: 'Faculty of Business Administration' },
-  //   { id: FacultyId.FLL, name: 'Faculty of Foreign Languages' }
-  // ];
+  readonly displayedColumns: string[] = [
+    'facultyCode',
+    'facultyName',
+    'status',
+    'totalBudget',
+    'allocatedBudget',
+    'remainingBudget',
+    'updatedAt',
+    'action',
+  ];
 
-  // // 1. READ STATE: Đọc danh sách ngân sách hiện tại từ Firestore dạng Signal
-  // readonly deployedBudgets = toSignal(this.budgetService.getBudgets(), { initialValue: [] });
+  readonly activeFilters = signal<BudgetFilterState>({
+    year: new Date().getFullYear(),
+    facultyId: 'ALL',
+  });
 
-  // // 2. WRITE STATE: Form khởi tạo (Giữ nguyên logic Signal Form chuẩn)
-  // readonly budgetModel = signal({ facultyId: '', studentCount: 0, quotaPerStudent: 0 });
+  readonly budgetFilterConfigs = computed<FilterFieldConfig[]>(() => {
+    const currentYear = new Date().getFullYear();
+    const years = [currentYear + 1, currentYear, currentYear - 1, currentYear - 2];
 
-  // readonly budgetForm = form(this.budgetModel, (p) => {
-  //   required(p.facultyId);
-  //   required(p.studentCount);
-  //   required(p.quotaPerStudent);
-  // });
+    const configs: FilterFieldConfig[] = [
+      {
+        key: 'year',
+        type: 'select',
+        labelKey: 'finance.budgetManager.filters.fiscalYear',
+        defaultValue: currentYear,
+        options: years.map((year) => ({
+          value: year,
+          labelKey: String(year),
+          label: String(year),
+        })),
+      },
+    ];
 
-  // readonly computedTotalCeiling = computed(() => {
-  //   const state = this.budgetModel();
-  //   return state.studentCount * state.quotaPerStudent;
-  // });
+    if (this.budgetStore.canMutateFunds()) {
+      configs.push({
+        key: 'facultyId',
+        type: 'select',
+        labelKey: 'shared.filter.labels.faculty',
+        defaultValue: 'ALL',
+        options: this.masterDataStore.facultyOptions,
+      });
+    }
 
-  // onSubmit(event: EventItem): void {
-  //   event.preventDefault();
-  //   if (this.budgetForm().invalid()) return;
+    return configs;
+  });
 
-  //   const currentState = this.budgetModel();
-  //   const selectedFaculty = this.faculties.find(f => f.id === currentState.facultyId);
+  ngOnInit(): void {
+    this.budgetStore.loadOverview(Number(this.activeFilters().year));
+  }
 
-  //   const budgetPayload: FacultyBudgetInit = {
-  //     facultyId: currentState.facultyId,
-  //     facultyName: selectedFaculty ? selectedFaculty.name : '',
-  //     studentCount: currentState.studentCount,
-  //     quotaPerStudent: currentState.quotaPerStudent,
-  //     totalBudgetCeiling: this.computedTotalCeiling(),
-  //   };
+  onBudgetFiltersChanged(filters: BudgetFilterState): void {
+    const parsedYear = Number(filters.year ?? this.budgetStore.selectedYear());
+    const facultyFilter = filters.facultyId ?? 'ALL';
 
-  //   this.budgetService.initializeFacultyBudget(budgetPayload).subscribe({
-  //     next: () => {
-  //       this.budgetModel.set({ facultyId: '', studentCount: 0, quotaPerStudent: 0 });
-  //     },
-  //     error: (err) => console.error('Transaction failed:', err)
-  //   });
-  // }
+    this.activeFilters.set({
+      year: parsedYear,
+      facultyId: facultyFilter,
+    });
+
+    if (parsedYear !== this.budgetStore.selectedYear()) {
+      this.budgetStore.loadOverview(parsedYear);
+    }
+
+    this.budgetStore.setFacultyFilter(facultyFilter);
+  }
+
+  triggerRefresh(): void {
+    this.budgetStore.loadOverview();
+  }
+
+  openInitializeDialog(): void {
+    // Will be wired to InitializeFundDialogComponent in the modal step
+  }
+
+  openAdjustDialog(_fund: DepartmentFundViewItem, _mode: 'TOP_UP' | 'DEDUCTION'): void {
+    // Will be wired to AdjustFundDialogComponent in the modal step
+  }
+
+  openAuditDrawer(fund: DepartmentFundViewItem): void {
+    this.budgetStore.openAuditLedger(fund);
+    // Will be wired to BudgetAuditDrawerComponent in the modal step
+  }
 }
