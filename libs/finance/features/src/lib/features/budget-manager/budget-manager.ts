@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal, ViewContainerRef } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -14,6 +15,7 @@ import {
   HeaderComponent,
   LoadingDirective,
 } from '@school-expense-ecosystem/shared/ui';
+import { InitializeFundDialogComponent } from './components/initialize-fund-dialog/initialize-fund-dialog.component';
 
 export interface BudgetFilterState {
   year?: number | string;
@@ -44,6 +46,8 @@ export interface BudgetFilterState {
 export class BudgetManager implements OnInit {
   readonly budgetStore = inject(BudgetStore);
   private readonly masterDataStore = inject(MasterDataStore);
+  private readonly dialog = inject(MatDialog);
+  private readonly viewContainerRef = inject(ViewContainerRef);
 
   readonly displayedColumns: string[] = [
     'facultyCode',
@@ -117,7 +121,21 @@ export class BudgetManager implements OnInit {
   }
 
   openInitializeDialog(): void {
-    // Will be wired to InitializeFundDialogComponent in the modal step
+    const dialogRef = this.dialog.open(InitializeFundDialogComponent, {
+      data: {
+        year: this.budgetStore.selectedYear(),
+        availableFaculties: this.budgetStore.uninitializedFaculties(),
+      },
+      viewContainerRef: this.viewContainerRef,
+      disableClose: true,
+      autoFocus: false,
+    });
+
+    dialogRef.afterClosed().subscribe((createdYear: number | null | undefined) => {
+      if (typeof createdYear === 'number' && createdYear !== this.activeFilters().year) {
+        this.activeFilters.update((prev) => ({ ...prev, year: createdYear }));
+      }
+    });
   }
 
   openAdjustDialog(_fund: DepartmentFundViewItem, _mode: 'TOP_UP' | 'DEDUCTION'): void {

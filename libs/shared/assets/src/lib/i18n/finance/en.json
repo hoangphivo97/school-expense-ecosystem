@@ -35,6 +35,10 @@
       "referenceDocNo": "Reference Document No.",
       "reason": "Administrative Reason"
     },
+    "placeholders": {
+      "referenceDocNo": "e.g. DOC-2026-FIN-001",
+      "reason": "Specify the approved budget allocation resolution or purpose..."
+    },
     "actions": {
       "initializeFund": "Initialize Faculty Fund",
       "viewHistory": "View Audit Ledger",
@@ -49,7 +53,9 @@
     },
     "dialogs": {
       "initialize": {
-        "title": "Initialize Annual Faculty Budget"
+        "title": "Initialize Annual Faculty Budget",
+        "fiscalYearNotice": "This ceiling applies strictly to fiscal year {{ year }} and records an immutable INITIAL_ALLOCATION entry in the audit ledger.",
+        "previewLabel": "Confirmed Allocation Ceiling"
       },
       "topUp": {
         "title": "Top Up Faculty Budget"

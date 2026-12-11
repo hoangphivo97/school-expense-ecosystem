@@ -47,9 +47,15 @@
       "confirmTopUp": "確認追加預算",
       "confirmDeduct": "確認扣減預算"
     },
+    "placeholders": {
+      "referenceDocNo": "例如：校會字第1150001234號",
+      "reason": "請填寫核定預算配置依據、用途說明或會議決議摘要..."
+    },
     "dialogs": {
       "initialize": {
-        "title": "初始化學院年度預算額度"
+        "title": "初始化學院年度預算額度",
+        "fiscalYearNotice": "此預算上限僅適用於 {{ year }} 會計年度，送出後將同步寫入不可竄改之初始撥款稽核帳本。",
+        "previewLabel": "確認核定預算總額"
       },
       "topUp": {
         "title": "追加學院預算額度"
