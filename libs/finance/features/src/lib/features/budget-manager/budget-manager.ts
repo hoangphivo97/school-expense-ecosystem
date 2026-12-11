@@ -129,6 +129,8 @@ export class BudgetManager implements OnInit {
       viewContainerRef: this.viewContainerRef,
       disableClose: true,
       autoFocus: false,
+      width: 'auto',
+      maxWidth: '96vw',
     });
 
     dialogRef.afterClosed().subscribe((createdYear: number | null | undefined) => {

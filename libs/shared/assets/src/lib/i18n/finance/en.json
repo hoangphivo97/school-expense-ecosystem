@@ -47,14 +47,19 @@
       "retry": "Retry Connection",
       "cancel": "Cancel",
       "close": "Close",
-      "confirmInitialize": "Confirm Initialization",
-      "confirmTopUp": "Confirm Top-Up",
-      "confirmDeduct": "Confirm Deduction"
+      "confirmInitialize": "Confirm & Commit to Ledger",
+      "continueToReview": "Review",
+      "returnToEdit": "Return",
+      "confirmTopUp": "Confirm Top-Up"
     },
     "dialogs": {
       "initialize": {
         "title": "Initialize Annual Faculty Budget",
+        "reviewCardTitle": "Allocation Verification",
+        "reviewCardSubtitle": "Cross-check parameters before ledger commit",
         "fiscalYearNotice": "This ceiling applies strictly to fiscal year {{ year }} and records an immutable INITIAL_ALLOCATION entry in the audit ledger.",
+        "reviewWarning": "Verify the Fiscal Year ({{ year }}) and TWD ceiling below. Once committed, this entry cannot be edited or deleted.",
+        "confirmCheckbox": "I confirm that the Fiscal Year ({{ year }}) and TWD budget ceiling match the approved official document.",
         "previewLabel": "Confirmed Allocation Ceiling"
       },
       "topUp": {

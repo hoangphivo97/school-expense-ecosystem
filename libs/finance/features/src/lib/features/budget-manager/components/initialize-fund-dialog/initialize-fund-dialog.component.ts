@@ -1,9 +1,10 @@
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -33,12 +34,14 @@ export interface InitializeFundDialogData {
     MatSelectModule,
     MatInputModule,
     MatButtonModule,
+    MatCheckboxModule,
     MatIconModule,
     MatProgressSpinnerModule,
     TranslocoModule,
   ],
   templateUrl: './initialize-fund-dialog.component.html',
   styleUrl: './initialize-fund-dialog.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InitializeFundDialogComponent {
   readonly dialogRef = inject(MatDialogRef<InitializeFundDialogComponent>);
@@ -53,6 +56,8 @@ export class InitializeFundDialogComponent {
 
   readonly submitError = signal<string | null>(null);
   readonly isLoadingYearFaculties = signal<boolean>(false);
+  readonly isReviewing = signal<boolean>(false);
+  readonly isConfirmed = signal<boolean>(false);
   readonly docTypes = Object.values(BudgetReferenceDocType);
 
   readonly selectableYears = computed(() => {
@@ -101,7 +106,6 @@ export class InitializeFundDialogComponent {
     { initialValue: new Set<FacultyId>() }
   );
 
-  // Dynamically filters uninitialized faculties whenever the user switches fiscal year in the dialog
   readonly availableFacultiesForYear = computed(() => {
     const existingIds = this.existingFacultyIdsForSelectedYear();
     const allFaculties = this.masterDataStore.faculties() ?? [];
@@ -112,15 +116,25 @@ export class InitializeFundDialogComponent {
     initialValue: this.form.controls.totalBudget.value,
   });
 
+  private readonly facultyIdInput = toSignal(this.form.controls.facultyId.valueChanges, {
+    initialValue: this.form.controls.facultyId.value,
+  });
+
   readonly previewTotalBudget = computed(() => {
     const raw = Number(this.totalBudgetInput());
     return Number.isFinite(raw) && raw > 0 ? raw : 0;
   });
 
-  onSubmit(): void {
+  readonly selectedFacultyLabel = computed(() => {
+    const targetId = this.facultyIdInput();
+    const matched = this.availableFacultiesForYear().find((f) => f.id === targetId);
+    return matched ? `${matched.id} — ${matched.name}` : targetId;
+  });
+
+  openReviewCard(): void {
     if (
       this.form.invalid ||
-      this.budgetStore.isMutating() ||
+      this.isLoadingYearFaculties() ||
       this.availableFacultiesForYear().length === 0
     ) {
       this.form.markAllAsTouched();
@@ -128,6 +142,40 @@ export class InitializeFundDialogComponent {
     }
 
     this.submitError.set(null);
+    this.isConfirmed.set(false);
+    // Lock primary form controls without re-triggering valueChanges streams
+    this.form.disable({ emitEvent: false });
+    this.isReviewing.set(true);
+  }
+
+  returnToPrimaryCard(): void {
+    if (this.budgetStore.isMutating()) {
+      return;
+    }
+
+    this.isReviewing.set(false);
+    this.isConfirmed.set(false);
+    this.submitError.set(null);
+    this.form.enable({ emitEvent: false });
+  }
+
+  onSubmit(): void {
+    // Intercept Enter key inside input fields to open the review panel first
+    if (!this.isReviewing()) {
+      this.openReviewCard();
+      return;
+    }
+
+    if (
+      !this.isConfirmed() ||
+      this.budgetStore.isMutating() ||
+      this.availableFacultiesForYear().length === 0
+    ) {
+      return;
+    }
+
+    this.submitError.set(null);
+    // Use getRawValue() because form controls are disabled during review
     const raw = this.form.getRawValue();
     const targetYear = Number(raw.year);
 

@@ -1,146 +1,312 @@
-<div class="initialize-dialog">
-  <header class="initialize-dialog__header">
-    <div class="initialize-dialog__title-group">
-      <div class="initialize-dialog__icon-badge">
+<div class="multi-modal-wrapper">
+  <!-- Window 1: Primary Input Card -->
+  <div class="primary-modal-card" [class.is-locked]="isReviewing()">
+    <div class="modal-header-box d-flex align-items-center">
+      <div class="title-icon-wrapper me-3">
         <mat-icon>account_balance</mat-icon>
       </div>
-      <div>
-        <h2 mat-dialog-title class="initialize-dialog__title">
-          {{ 'finance.budgetManager.dialogs.initialize.title' | transloco }}
-        </h2>
-        <span class="initialize-dialog__year-pill">
-          {{ 'finance.budgetManager.filters.fiscalYear' | transloco }}: {{ selectedYear() }}
-        </span>
+      <div class="title-text-group d-flex flex-column">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <h2 class="main-title-text m-0">
+            {{ 'finance.budgetManager.dialogs.initialize.title' | transloco }}
+          </h2>
+          <span class="year-pill">
+            {{ 'finance.budgetManager.filters.fiscalYear' | transloco }}: {{ selectedYear() }}
+          </span>
+        </div>
+        <p class="sub-title-text m-0">
+          {{ 'finance.budgetManager.dialogs.initialize.subtitle' | transloco }}
+        </p>
       </div>
     </div>
 
-    <button mat-icon-button type="button" class="initialize-dialog__close-btn" [disabled]="budgetStore.isMutating()"
-      [attr.aria-label]="'finance.budgetManager.actions.close' | transloco" (click)="dialogRef.close(null)">
-      <mat-icon>close</mat-icon>
-    </button>
-  </header>
-
-  <form [formGroup]="form" (ngSubmit)="onSubmit()">
-    <mat-dialog-content class="initialize-dialog__content">
-      <div class="fiscal-notice-banner" role="note">
-        <mat-icon class="fiscal-notice-banner__icon">info_outline</mat-icon>
-        <span>
-          {{
-          'finance.budgetManager.dialogs.initialize.fiscalYearNotice'
-          | transloco: { year: data.year }
-          }}
-        </span>
-      </div>
-
-      <div class="doc-reference-grid">
-        <mat-form-field appearance="outline" class="w-100">
-          <mat-label>{{ 'finance.budgetManager.filters.fiscalYear' | transloco }}</mat-label>
-          <mat-select formControlName="year">
-            @for (yr of selectableYears(); track yr) {
-            <mat-option [value]="yr">{{ yr }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-
-        <mat-form-field appearance="outline" class="w-100">
-          <mat-label>{{ 'finance.budgetManager.fields.faculty' | transloco }}</mat-label>
-          <mat-select formControlName="facultyId"
-            [disabled]="isLoadingYearFaculties() || availableFacultiesForYear().length === 0">
-            @for (faculty of availableFacultiesForYear(); track faculty.id) {
-            <mat-option [value]="faculty.id">
-              {{ faculty.id }} — {{ faculty.name }}
-            </mat-option>
-            }
-          </mat-select>
-          @if (form.controls.facultyId.hasError('required')) {
-          <mat-error>{{ 'finance.budgetManager.errors.facultyRequired' | transloco }}</mat-error>
-          }
-        </mat-form-field>
-      </div>
-
-      <div class="budget-amount-block">
-        <mat-form-field appearance="outline" class="w-100">
-          <mat-label>{{ 'finance.budgetManager.fields.totalBudgetTwd' | transloco }}</mat-label>
-          <input matInput type="number" min="1" step="1000" formControlName="totalBudget" />
-          <span matTextSuffix class="currency-suffix">TWD</span>
-          @if (
-          form.controls.totalBudget.hasError('required') ||
-          form.controls.totalBudget.hasError('min')
-          ) {
-          <mat-error>{{ 'finance.budgetManager.errors.amountMin' | transloco }}</mat-error>
-          }
-        </mat-form-field>
-
-        <div class="amount-preview-card">
-          <span class="amount-preview-card__label">
-            {{ 'finance.budgetManager.dialogs.initialize.previewLabel' | transloco }}
+    <mat-dialog-content class="custom-content">
+      <form [formGroup]="form" class="w-100 py-1" (ngSubmit)="onSubmit()">
+        <div class="themed-alert info py-2 px-3 mb-3 d-flex align-items-start gap-2 small" role="note">
+          <mat-icon class="alert-icon flex-shrink-0">info_outline</mat-icon>
+          <span>
+            {{
+              'finance.budgetManager.dialogs.initialize.fiscalYearNotice'
+                | transloco: { year: selectedYear() }
+            }}
           </span>
-          <strong class="amount-preview-card__value">
-            {{ previewTotalBudget() | number: '1.0-0' }} TWD
-          </strong>
         </div>
-      </div>
 
-      <div class="doc-reference-grid">
-        <mat-form-field appearance="outline" class="w-100">
-          <mat-label>{{ 'finance.budgetManager.fields.referenceDocType' | transloco }}</mat-label>
-          <mat-select formControlName="referenceDocType">
-            @for (docType of docTypes; track docType) {
-            <mat-option [value]="docType">
-              {{ 'finance.budgetManager.docTypes.' + docType | transloco }}
-            </mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <div class="row g-3 m-0">
+          <!-- Fiscal Year -->
+          <div class="col-md-5">
+            <mat-form-field appearance="outline" class="w-100 custom-field">
+              <mat-label>{{ 'finance.budgetManager.filters.fiscalYear' | transloco }}</mat-label>
+              <mat-icon matIconPrefix class="field-icon">event</mat-icon>
+              <mat-select formControlName="year">
+                @for (yr of selectableYears(); track yr) {
+                  <mat-option [value]="yr">{{ yr }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
 
-        <mat-form-field appearance="outline" class="w-100">
-          <mat-label>{{ 'finance.budgetManager.fields.referenceDocNo' | transloco }}</mat-label>
-          <input matInput type="text" formControlName="referenceDocNo"
-            [placeholder]="'finance.budgetManager.placeholders.referenceDocNo' | transloco" />
-          @if (form.controls.referenceDocNo.invalid) {
-          <mat-error>{{ 'finance.budgetManager.errors.docNoMin' | transloco }}</mat-error>
-          }
-        </mat-form-field>
-      </div>
+          <!-- Target Faculty -->
+          <div class="col-md-7">
+            <mat-form-field appearance="outline" class="w-100 custom-field">
+              <mat-label>{{ 'finance.budgetManager.fields.faculty' | transloco }}</mat-label>
+              <mat-icon matIconPrefix class="field-icon">school</mat-icon>
+              <mat-select
+                formControlName="facultyId"
+                [disabled]="isReviewing() || isLoadingYearFaculties() || availableFacultiesForYear().length === 0"
+              >
+                @for (faculty of availableFacultiesForYear(); track faculty.id) {
+                  <mat-option [value]="faculty.id">
+                    {{ faculty.id }} — {{ faculty.name }}
+                  </mat-option>
+                }
+              </mat-select>
+              @if (form.controls.facultyId.hasError('required')) {
+                <mat-error>{{ 'finance.budgetManager.errors.facultyRequired' | transloco }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
 
-      <mat-form-field appearance="outline" class="w-100">
-        <mat-label>{{ 'finance.budgetManager.fields.reason' | transloco }}</mat-label>
-        <textarea matInput rows="3" formControlName="reason"
-          [placeholder]="'finance.budgetManager.placeholders.reason' | transloco"></textarea>
-        @if (form.controls.reason.invalid) {
-        <mat-error>{{ 'finance.budgetManager.errors.reasonMin' | transloco }}</mat-error>
-        }
-      </mat-form-field>
+          <!-- Initial Budget Ceiling -->
+          <div class="col-12">
+            <mat-form-field appearance="outline" class="w-100 custom-field">
+              <mat-label>{{ 'finance.budgetManager.fields.totalBudgetTwd' | transloco }}</mat-label>
+              <mat-icon matIconPrefix class="field-icon">payments</mat-icon>
+              <input matInput type="number" min="1" step="1000" formControlName="totalBudget" />
+              <span matTextSuffix class="currency-suffix">TWD</span>
+              @if (
+                form.controls.totalBudget.hasError('required') ||
+                form.controls.totalBudget.hasError('min')
+              ) {
+                <mat-error>{{ 'finance.budgetManager.errors.amountMin' | transloco }}</mat-error>
+              }
+            </mat-form-field>
 
-      @let errText = submitError();
-      @if (errText) {
-      <div class="initialize-dialog__alert" role="alert">
-        <mat-icon>error_outline</mat-icon>
-        <span>{{ errText }}</span>
-      </div>
-      }
+            <div class="amount-preview-card mt-1">
+              <span class="amount-preview-label">
+                {{ 'finance.budgetManager.dialogs.initialize.previewLabel' | transloco }}
+              </span>
+              <strong class="amount-preview-value">
+                {{ previewTotalBudget() | number: '1.0-0' }} TWD
+              </strong>
+            </div>
+          </div>
+
+          <!-- Reference Document Type -->
+          <div class="col-md-6">
+            <mat-form-field appearance="outline" class="w-100 custom-field">
+              <mat-label>{{ 'finance.budgetManager.fields.referenceDocType' | transloco }}</mat-label>
+              <mat-icon matIconPrefix class="field-icon">description</mat-icon>
+              <mat-select formControlName="referenceDocType">
+                @for (docType of docTypes; track docType) {
+                  <mat-option [value]="docType">
+                    {{ 'finance.budgetManager.docTypes.' + docType | transloco }}
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <!-- Reference Document No -->
+          <div class="col-md-6">
+            <mat-form-field appearance="outline" class="w-100 custom-field">
+              <mat-label>{{ 'finance.budgetManager.fields.referenceDocNo' | transloco }}</mat-label>
+              <mat-icon matIconPrefix class="field-icon">tag</mat-icon>
+              <input
+                matInput
+                type="text"
+                formControlName="referenceDocNo"
+                [placeholder]="'finance.budgetManager.placeholders.referenceDocNo' | transloco"
+              />
+              @if (form.controls.referenceDocNo.invalid) {
+                <mat-error>{{ 'finance.budgetManager.errors.docNoMin' | transloco }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          <!-- Administrative Reason -->
+          <div class="col-12">
+            <mat-form-field appearance="outline" class="w-100 custom-field">
+              <mat-label>{{ 'finance.budgetManager.fields.reason' | transloco }}</mat-label>
+              <mat-icon matIconPrefix class="field-icon refined-textarea-icon">notes</mat-icon>
+              <textarea
+                matInput
+                rows="3"
+                formControlName="reason"
+                [placeholder]="'finance.budgetManager.placeholders.reason' | transloco"
+              ></textarea>
+              @if (form.controls.reason.invalid) {
+                <mat-error>{{ 'finance.budgetManager.errors.reasonMin' | transloco }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+        </div>
+      </form>
     </mat-dialog-content>
 
-    <mat-dialog-actions align="end" class="initialize-dialog__actions">
-      <button mat-stroked-button type="button" [disabled]="budgetStore.isMutating()" (click)="dialogRef.close(false)">
+    <mat-dialog-actions align="end" class="modal-footer">
+      <button
+        mat-button
+        type="button"
+        class="cancel-btn"
+        [disabled]="isReviewing() || budgetStore.isMutating()"
+        (click)="dialogRef.close(null)"
+      >
         {{ 'finance.budgetManager.actions.cancel' | transloco }}
       </button>
 
-      <button mat-flat-button color="primary" type="submit" [disabled]="
+      <button
+        mat-flat-button
+        color="primary"
+        type="button"
+        class="submit-btn px-4 ms-2"
+        [disabled]="
+          isReviewing() ||
           form.invalid ||
-          budgetStore.isMutating() ||
           isLoadingYearFaculties() ||
           availableFacultiesForYear().length === 0
-        ">
-        <span class="submit-btn-content">
-          @if (budgetStore.isMutating()) {
-          <mat-spinner diameter="18"></mat-spinner>
-          } @else {
-          <mat-icon>check_circle</mat-icon>
-          }
-          <span>{{ 'finance.budgetManager.actions.confirmInitialize' | transloco }}</span>
-        </span>
+        "
+        (click)="openReviewCard()"
+      >
+        <span>{{ 'finance.budgetManager.actions.continueToReview' | transloco }}</span>
+        <mat-icon class="ms-2">arrow_forward</mat-icon>
       </button>
     </mat-dialog-actions>
-  </form>
+  </div>
+
+  <!-- Window 2: Secondary Slide-out Verification Card -->
+  @if (isReviewing()) {
+    <div class="secondary-modal-card" role="region" aria-live="polite">
+      <div class="card-header-box d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+          <mat-icon color="primary">fact_check</mat-icon>
+          <h4 class="m-0 fs-6 fw-bold section-heading">
+            {{ 'finance.budgetManager.dialogs.initialize.reviewCardTitle' | transloco }}
+          </h4>
+        </div>
+        <button
+          mat-icon-button
+          type="button"
+          [disabled]="budgetStore.isMutating()"
+          [attr.aria-label]="'finance.budgetManager.actions.returnToEdit' | transloco"
+          (click)="returnToPrimaryCard()"
+        >
+          <mat-icon class="fs-5">close</mat-icon>
+        </button>
+      </div>
+
+      <div class="card-content-box d-flex flex-column gap-3">
+        <div class="themed-alert warning py-2 px-3 m-0 small d-flex align-items-start gap-2" role="alert">
+          <mat-icon class="alert-icon flex-shrink-0">gpp_maybe</mat-icon>
+          <span class="lh-sm">
+            {{
+              'finance.budgetManager.dialogs.initialize.reviewWarning'
+                | transloco: { year: selectedYear() }
+            }}
+          </span>
+        </div>
+
+        <div class="review-summary-card">
+          <div class="review-row review-row--highlight">
+            <span class="review-row__label">
+              {{ 'finance.budgetManager.filters.fiscalYear' | transloco }}
+            </span>
+            <span class="review-year-badge">{{ selectedYear() }}</span>
+          </div>
+
+          <div class="review-row">
+            <span class="review-row__label">
+              {{ 'finance.budgetManager.fields.faculty' | transloco }}
+            </span>
+            <strong class="review-row__value">{{ selectedFacultyLabel() }}</strong>
+          </div>
+
+          <div class="review-row review-row--highlight">
+            <span class="review-row__label">
+              {{ 'finance.budgetManager.fields.totalBudgetTwd' | transloco }}
+            </span>
+            <strong class="review-amount-value">
+              {{ previewTotalBudget() | number: '1.0-0' }} TWD
+            </strong>
+          </div>
+
+          <div class="review-row">
+            <span class="review-row__label">
+              {{ 'finance.budgetManager.fields.referenceDocType' | transloco }}
+            </span>
+            <span class="review-row__value">
+              {{
+                'finance.budgetManager.docTypes.' + form.controls.referenceDocType.value | transloco
+              }}
+            </span>
+          </div>
+
+          <div class="review-row">
+            <span class="review-row__label">
+              {{ 'finance.budgetManager.fields.referenceDocNo' | transloco }}
+            </span>
+            <code class="review-doc-code">{{ form.controls.referenceDocNo.value.trim() }}</code>
+          </div>
+
+          <div class="review-row review-row--column">
+            <span class="review-row__label">
+              {{ 'finance.budgetManager.fields.reason' | transloco }}
+            </span>
+            <p class="review-reason-text">{{ form.controls.reason.value.trim() }}</p>
+          </div>
+        </div>
+
+        <div class="confirm-checkbox-box p-2 rounded-3">
+          <mat-checkbox
+            color="primary"
+            [checked]="isConfirmed()"
+            [disabled]="budgetStore.isMutating()"
+            (change)="isConfirmed.set($event.checked)"
+          >
+            <span class="confirm-checkbox-label">
+              {{
+                'finance.budgetManager.dialogs.initialize.confirmCheckbox'
+                  | transloco: { year: selectedYear() }
+              }}
+            </span>
+          </mat-checkbox>
+        </div>
+
+        @let errText = submitError();
+        @if (errText) {
+          <div class="themed-alert danger py-2 px-3 m-0 small d-flex align-items-center gap-2" role="alert">
+            <mat-icon class="alert-icon flex-shrink-0">error_outline</mat-icon>
+            <span>{{ errText }}</span>
+          </div>
+        }
+
+        <div class="d-flex align-items-center justify-content-end gap-2 pt-2 border-top">
+          <button
+            mat-button
+            type="button"
+            [disabled]="budgetStore.isMutating()"
+            (click)="returnToPrimaryCard()"
+          >
+            {{ 'finance.budgetManager.actions.returnToEdit' | transloco }}
+          </button>
+
+          <button
+            mat-flat-button
+            color="primary"
+            type="button"
+            class="submit-btn px-3"
+            [disabled]="!isConfirmed() || budgetStore.isMutating()"
+            (click)="onSubmit()"
+          >
+            @if (budgetStore.isMutating()) {
+              <mat-spinner diameter="18" class="me-2"></mat-spinner>
+            } @else {
+              <mat-icon class="me-2">verified</mat-icon>
+            }
+            <span>{{ 'finance.budgetManager.actions.confirmInitialize' | transloco }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 </div>

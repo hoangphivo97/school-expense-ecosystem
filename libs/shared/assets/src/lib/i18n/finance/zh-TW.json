@@ -43,9 +43,10 @@
       "retry": "重試連線",
       "cancel": "取消",
       "close": "關閉",
-      "confirmInitialize": "確認初始化預算",
-      "confirmTopUp": "確認追加預算",
-      "confirmDeduct": "確認扣減預算"
+      "confirmInitialize": "確認寫入帳本",
+      "continueToReview": "核對明細",
+      "returnToEdit": "返回修改",
+      "confirmTopUp": "確認追加預算"
     },
     "placeholders": {
       "referenceDocNo": "例如：校會字第1150001234號",
@@ -54,7 +55,11 @@
     "dialogs": {
       "initialize": {
         "title": "初始化學院年度預算額度",
+        "reviewCardTitle": "預算配置核對確認",
+        "reviewCardSubtitle": "寫入稽核帳本前請再次核對以下明細",
         "fiscalYearNotice": "此預算上限僅適用於 {{ year }} 會計年度，送出後將同步寫入不可竄改之初始撥款稽核帳本。",
+        "reviewWarning": "請核對下方會計年度（{{ year }}）與新台幣額度。寫入帳本後即無法修改或刪除，僅能透過正式憑證進行調整。",
+        "confirmCheckbox": "本人已核對上述會計年度（{{ year }}）與新台幣預算額度均與核准公文一致。",
         "previewLabel": "確認核定預算總額"
       },
       "topUp": {
