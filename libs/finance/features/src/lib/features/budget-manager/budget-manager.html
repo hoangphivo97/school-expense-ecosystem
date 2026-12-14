@@ -154,19 +154,12 @@
                 </button>
 
                 @if (budgetStore.canMutateFunds()) {
-                <button mat-icon-button type="button" class="action-icon-btn action-topup"
-                  [disabled]="fund.status !== 'ACTIVE'" [matTooltip]="'finance.budgetManager.actions.topUp' | transloco"
-                  [attr.aria-label]="'finance.budgetManager.actions.topUp' | transloco"
-                  (click)="openAdjustDialog(fund, 'TOP_UP')">
-                  <mat-icon class="action-icon">add_circle_outline</mat-icon>
-                </button>
-
-                <button mat-icon-button type="button" class="action-icon-btn action-deduct"
-                  [disabled]="fund.status !== 'ACTIVE' || fund.remainingBudget <= 0"
-                  [matTooltip]="'finance.budgetManager.actions.deduct' | transloco"
-                  [attr.aria-label]="'finance.budgetManager.actions.deduct' | transloco"
-                  (click)="openAdjustDialog(fund, 'DEDUCTION')">
-                  <mat-icon class="action-icon">remove_circle_outline</mat-icon>
+                <button mat-icon-button type="button" class="action-icon-btn action-adjust"
+                  [disabled]="fund.status !== 'ACTIVE'"
+                  [matTooltip]="'finance.budgetManager.actions.adjustFund' | transloco"
+                  [attr.aria-label]="'finance.budgetManager.actions.adjustFund' | transloco"
+                  (click)="openAdjustDialog(fund)">
+                  <mat-icon class="action-icon">tune</mat-icon>
                 </button>
                 }
               </div>

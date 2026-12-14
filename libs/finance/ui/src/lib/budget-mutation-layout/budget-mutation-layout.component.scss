@@ -1,0 +1,367 @@
+:host {
+  display: block;
+  background: transparent !important;
+  color: var(--text-primary);
+
+  .multi-modal-wrapper {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 16px;
+    max-height: 90vh;
+    padding: 12px;
+
+    @media (max-width: 1024px) {
+      flex-direction: column;
+      align-items: center;
+      overflow-y: auto;
+    }
+
+    .primary-modal-card {
+      width: 580px;
+      max-width: 100%;
+      flex: 0 0 auto;
+      background-color: var(--bg-modal-primary);
+      color: var(--text-primary);
+      border-radius: 20px;
+      box-shadow:
+        0 20px 25px -5px color-mix(in srgb, var(--text-primary) 25%, transparent),
+        0 10px 10px -5px color-mix(in srgb, var(--text-primary) 8%, transparent);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+
+      &.is-locked {
+        background-color: color-mix(in srgb, var(--bg-modal-primary) 95%, var(--text-primary));
+        pointer-events: none;
+        user-select: none;
+      }
+    }
+
+    .secondary-modal-card {
+      width: 400px;
+      max-width: 100%;
+      flex: 0 0 auto;
+      height: fit-content;
+      background-color: var(--bg-modal-primary);
+      color: var(--text-primary);
+      border-radius: 20px;
+      box-shadow:
+        0 20px 25px -5px color-mix(in srgb, var(--text-primary) 25%, transparent),
+        0 10px 10px -5px color-mix(in srgb, var(--text-primary) 8%, transparent);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      animation: popInRight 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+
+      .card-header-box {
+        padding: 16px 16px 14px 20px;
+        background-color: var(--purple-bland-8);
+        border-bottom: 1px solid var(--border-color);
+
+        .header-icon {
+          color: var(--primary-color);
+
+          &.is-warning {
+            color: var(--status-warning-text);
+          }
+        }
+      }
+
+      .card-content-box {
+        padding: 20px;
+      }
+    }
+  }
+
+  .section-heading {
+    color: var(--text-primary);
+  }
+
+  .themed-alert {
+    border-radius: 8px;
+
+    .alert-icon {
+      width: 18px;
+      height: 18px;
+      font-size: 18px;
+      margin-top: 1px;
+    }
+
+    &.danger {
+      background-color: var(--status-danger-bg);
+      color: var(--status-danger-text);
+      border: 1px solid var(--status-danger-border);
+    }
+
+    &.warning {
+      background-color: var(--status-warning-bg);
+      color: var(--status-warning-text);
+      border: 1px solid var(--status-warning-border);
+    }
+
+    &.info {
+      background-color: var(--status-info-bg);
+      color: var(--status-info-text);
+      border: 1px solid var(--status-info-border);
+    }
+  }
+
+  .modal-header-box {
+    padding: 24px 24px 16px;
+    border-bottom: 1px solid var(--border-color);
+
+    .title-icon-wrapper {
+      background-color: var(--purple-bland-8);
+      color: var(--primary-color);
+      padding: 12px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+
+      &.is-warning {
+        background-color: var(--status-warning-bg);
+        color: var(--status-warning-text);
+      }
+
+      mat-icon {
+        width: 26px;
+        height: 26px;
+        font-size: 26px;
+      }
+    }
+
+    .title-text-group {
+      .main-title-text {
+        font-size: 21px;
+        font-weight: 700;
+        color: var(--text-primary);
+        line-height: 1.2;
+      }
+
+      .sub-title-text {
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin-top: 4px;
+      }
+    }
+
+    .year-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background-color: var(--purple-bland-8);
+      color: var(--primary-color);
+      border: 1px solid color-mix(in srgb, var(--primary-color) 25%, transparent);
+
+      &.is-warning {
+        background-color: var(--status-warning-bg);
+        color: var(--status-warning-text);
+        border-color: var(--status-warning-border);
+      }
+    }
+  }
+
+  .custom-content {
+    flex: 1;
+    overflow-y: auto;
+    margin: 0 !important;
+    padding: 16px 24px !important;
+    background-color: var(--bg-modal-primary);
+    color: var(--text-primary);
+
+    .amount-preview-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background-color: var(--bg-primary);
+      border: 1px dashed var(--border-color);
+
+      .amount-preview-label {
+        font-size: 13px;
+        color: var(--text-secondary);
+      }
+
+      .amount-preview-value {
+        font-size: 15px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--primary-color);
+      }
+
+      &.is-warning .amount-preview-value {
+        color: var(--status-warning-text);
+      }
+    }
+
+    ::ng-deep {
+      .mdc-text-field--outlined {
+        border-radius: 12px !important;
+        background-color: var(--bg-input);
+      }
+
+      .field-icon {
+        color: var(--text-secondary) !important;
+        transition: color 0.2s ease;
+      }
+
+      .mdc-text-field--focused .field-icon {
+        color: var(--primary-color) !important;
+      }
+
+      .mat-form-field-invalid .field-icon {
+        color: var(--color-danger) !important;
+      }
+
+      .mat-mdc-form-field-prefix {
+        display: inline-flex;
+        align-items: center;
+
+        .refined-textarea-icon {
+          align-self: flex-start;
+          margin-top: 10px;
+        }
+      }
+
+      .currency-suffix {
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--text-secondary);
+        margin-right: 4px;
+      }
+    }
+  }
+
+  .modal-footer {
+    background-color: var(--bg-modal-primary);
+    padding: 16px 24px 24px !important;
+    border-top: 1px solid var(--border-color);
+
+    .submit-btn {
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+  }
+
+  .review-summary-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 12px;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+  }
+
+  .review-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 13px;
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &--highlight {
+      background-color: var(--purple-bland-8);
+    }
+
+    &--column {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+
+    &__label {
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    &__value {
+      color: var(--text-primary);
+      text-align: right;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .review-year-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 800;
+    background-color: var(--status-warning-bg);
+    color: var(--status-warning-text);
+    border: 1px solid var(--status-warning-border);
+  }
+
+  .review-amount-value {
+    font-size: 15px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--primary-color);
+
+    &.is-warning {
+      color: var(--status-warning-text);
+    }
+  }
+
+  .review-doc-code {
+    font-family: var(--bs-font-monospace);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background-color: var(--bg-modal-primary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    max-width: 60%;
+    overflow-wrap: anywhere;
+  }
+
+  .review-reason-text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-primary);
+    white-space: pre-wrap;
+  }
+
+  .confirm-checkbox-box {
+    background-color: var(--bg-primary);
+    border: 1px dashed var(--border-color);
+
+    .confirm-checkbox-label {
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--text-primary);
+      white-space: normal;
+    }
+  }
+}
+
+@keyframes popInRight {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateX(0);
+  }
+}

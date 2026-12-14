@@ -1,0 +1,62 @@
+.adjustment-mode-toggle {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+
+  .mode-option {
+    flex: 1 1 50%;
+    font-weight: 600;
+    background-color: var(--bg-input);
+    color: var(--text-secondary);
+
+    &.mat-button-toggle-checked.mode-option--topup {
+      background-color: var(--purple-bland-8);
+      color: var(--primary-color);
+    }
+
+    &.mat-button-toggle-checked.mode-option--deduct {
+      background-color: var(--status-warning-bg);
+      color: var(--status-warning-text);
+    }
+  }
+}
+
+.balance-snapshot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+
+  @media (max-width: 576px) {
+    grid-template-columns: 1fr;
+  }
+
+  .snapshot-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+
+    &--highlight {
+      background-color: var(--purple-bland-8);
+      border-color: color-mix(in srgb, var(--primary-color) 25%, transparent);
+    }
+
+    .snapshot-label {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .snapshot-value {
+      font-size: 13.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+
+      &--remaining {
+        color: var(--primary-color);
+      }
+    }
+  }
+}

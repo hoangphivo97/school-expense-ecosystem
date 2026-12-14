@@ -15,7 +15,8 @@ import {
   HeaderComponent,
   LoadingDirective,
 } from '@school-expense-ecosystem/shared/ui';
-import { InitializeFundDialogComponent } from './components/initialize-fund-dialog/initialize-fund-dialog.component';
+import { InitializeFundDialogComponent, InitializeFundDialogData, InitializeFundDialogResult } from './components/initialize-fund-dialog/initialize-fund-dialog.component';
+import { AdjustFundDialogComponent, AdjustFundDialogData, FundAdjustmentMode } from './components/adjust-fund-dialog/adjust-fund-dialog.component';
 
 export interface BudgetFilterState {
   year?: number | string;
@@ -95,9 +96,13 @@ export class BudgetManager implements OnInit {
 
     return configs;
   });
+  
 
   ngOnInit(): void {
-    this.budgetStore.loadOverview(Number(this.activeFilters().year));
+    const initialYear = Number(this.activeFilters().year);
+    const initialFaculty = this.activeFilters().facultyId ?? 'ALL';
+    this.budgetStore.setFacultyFilter(initialFaculty);
+    this.budgetStore.loadOverview(initialYear);
   }
 
   onBudgetFiltersChanged(filters: BudgetFilterState): void {
@@ -121,27 +126,70 @@ export class BudgetManager implements OnInit {
   }
 
   openInitializeDialog(): void {
-    const dialogRef = this.dialog.open(InitializeFundDialogComponent, {
+    const currentFaculty = this.activeFilters().facultyId;
+
+    const dialogRef = this.dialog.open<
+      InitializeFundDialogComponent,
+      InitializeFundDialogData,
+      InitializeFundDialogResult | null
+    >(InitializeFundDialogComponent, {
       data: {
         year: this.budgetStore.selectedYear(),
         availableFaculties: this.budgetStore.uninitializedFaculties(),
+        selectedFacultyId:
+          currentFaculty && currentFaculty !== 'ALL' ? currentFaculty : undefined,
       },
       viewContainerRef: this.viewContainerRef,
       disableClose: true,
       autoFocus: false,
       width: 'auto',
       maxWidth: '96vw',
+      panelClass: 'floating-multi-modal-panel',
     });
 
-    dialogRef.afterClosed().subscribe((createdYear: number | null | undefined) => {
-      if (typeof createdYear === 'number' && createdYear !== this.activeFilters().year) {
-        this.activeFilters.update((prev) => ({ ...prev, year: createdYear }));
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result) {
+        this.syncFiltersAfterInitialization(result);
       }
     });
   }
 
-  openAdjustDialog(_fund: DepartmentFundViewItem, _mode: 'TOP_UP' | 'DEDUCTION'): void {
-    // Will be wired to AdjustFundDialogComponent in the modal step
+  private syncFiltersAfterInitialization(result: InitializeFundDialogResult): void {
+    const current = this.activeFilters();
+    const shouldSyncYear = result.year !== Number(current.year);
+    const shouldSyncFaculty =
+      current.facultyId !== undefined &&
+      current.facultyId !== 'ALL' &&
+      result.facultyId !== current.facultyId;
+
+    if (!shouldSyncYear && !shouldSyncFaculty) {
+      return;
+    }
+
+    this.activeFilters.update((prev) => ({
+      ...prev,
+      year: result.year,
+      ...(shouldSyncFaculty ? { facultyId: result.facultyId } : {}),
+    }));
+
+    if (shouldSyncFaculty) {
+      this.budgetStore.setFacultyFilter(result.facultyId);
+    }
+  }
+
+  openAdjustDialog(fund: DepartmentFundViewItem, initialMode: FundAdjustmentMode = 'TOP_UP'): void {
+    this.dialog.open<AdjustFundDialogComponent, AdjustFundDialogData, boolean>(
+      AdjustFundDialogComponent,
+      {
+        data: { fund, initialMode },
+        viewContainerRef: this.viewContainerRef,
+        disableClose: true,
+        autoFocus: false,
+        width: 'auto',
+        maxWidth: '96vw',
+        panelClass: 'floating-multi-modal-panel',
+      }
+    );
   }
 
   openAuditDrawer(fund: DepartmentFundViewItem): void {

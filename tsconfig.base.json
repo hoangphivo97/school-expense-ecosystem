@@ -183,6 +183,9 @@
       ],
       "@school-expense-ecosystem/auth/guards-backend": [
         "./libs/auth/guards-backend/src/index.ts"
+      ],
+      "@school-expense-ecosystem/finance/ui": [
+        "./libs/finance/ui/src/index.ts"
       ]
     }
   },

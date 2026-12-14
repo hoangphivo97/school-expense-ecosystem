@@ -3,25 +3,30 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { BudgetApiService, BudgetStore } from '@school-expense-ecosystem/finance/data-access';
 import { BudgetReferenceDocType } from '@school-expense-ecosystem/finance/types';
+import { BudgetMutationLayoutComponent } from '@school-expense-ecosystem/finance/ui';
 import { MasterDataStore } from '@school-expense-ecosystem/shared/data-access';
 import { Faculty, FacultyId } from '@school-expense-ecosystem/shared/types';
 import { catchError, finalize, map, of, startWith, switchMap, tap } from 'rxjs';
 
+
 export interface InitializeFundDialogData {
   year: number;
   availableFaculties: Faculty[];
+  selectedFacultyId?: FacultyId;
+}
+
+export interface InitializeFundDialogResult {
+  year: number;
+  facultyId: FacultyId;
 }
 
 @Component({
@@ -29,22 +34,20 @@ export interface InitializeFundDialogData {
   imports: [
     DecimalPipe,
     ReactiveFormsModule,
-    MatDialogModule,
     MatFormFieldModule,
     MatSelectModule,
     MatInputModule,
-    MatButtonModule,
-    MatCheckboxModule,
     MatIconModule,
-    MatProgressSpinnerModule,
     TranslocoModule,
+    BudgetMutationLayoutComponent
   ],
   templateUrl: './initialize-fund-dialog.component.html',
-  styleUrl: './initialize-fund-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InitializeFundDialogComponent {
-  readonly dialogRef = inject(MatDialogRef<InitializeFundDialogComponent>);
+  readonly dialogRef = inject(
+    MatDialogRef<InitializeFundDialogComponent, InitializeFundDialogResult | null>
+  );
   readonly data = inject<InitializeFundDialogData>(MAT_DIALOG_DATA);
   readonly budgetStore = inject(BudgetStore);
 
@@ -58,7 +61,6 @@ export class InitializeFundDialogComponent {
   readonly isLoadingYearFaculties = signal<boolean>(false);
   readonly isReviewing = signal<boolean>(false);
   readonly isConfirmed = signal<boolean>(false);
-  readonly docTypes = Object.values(BudgetReferenceDocType);
 
   readonly selectableYears = computed(() => {
     const currentYear = new Date().getFullYear();
@@ -68,7 +70,10 @@ export class InitializeFundDialogComponent {
 
   readonly form = this.fb.group({
     year: [this.data.year, [Validators.required]],
-    facultyId: [this.data.availableFaculties[0]?.id ?? FacultyId.FIT, [Validators.required]],
+    facultyId: [
+      this.resolvePreferredFacultyId(this.data.availableFaculties),
+      [Validators.required],
+    ],
     totalBudget: [100000, [Validators.required, Validators.min(1)]],
     referenceDocType: [
       BudgetReferenceDocType.BUDGET_COMMITTEE_APPROVAL,
@@ -97,9 +102,19 @@ export class InitializeFundDialogComponent {
         const available = (this.masterDataStore.faculties() ?? []).filter(
           (f) => !existingIds.has(f.id)
         );
-        const currentFaculty = this.form.controls.facultyId.value;
-        if (available.length > 0 && !available.some((f) => f.id === currentFaculty)) {
-          this.form.controls.facultyId.setValue(available[0].id);
+        if (available.length === 0) return;
+
+        const facultyCtrl = this.form.controls.facultyId;
+        const currentFaculty = facultyCtrl.value;
+
+        // Preserve explicit user choice if still uninitialized; otherwise restore inherited filter
+        if (facultyCtrl.dirty && available.some((f) => f.id === currentFaculty)) {
+          return;
+        }
+
+        const nextFaculty = this.resolvePreferredFacultyId(available);
+        if (nextFaculty !== currentFaculty) {
+          facultyCtrl.setValue(nextFaculty);
         }
       })
     ),
@@ -120,6 +135,10 @@ export class InitializeFundDialogComponent {
     initialValue: this.form.controls.facultyId.value,
   });
 
+  readonly canProceedToReview = computed(
+    () => !this.isLoadingYearFaculties() && this.availableFacultiesForYear().length > 0
+  );
+
   readonly previewTotalBudget = computed(() => {
     const raw = Number(this.totalBudgetInput());
     return Number.isFinite(raw) && raw > 0 ? raw : 0;
@@ -132,26 +151,19 @@ export class InitializeFundDialogComponent {
   });
 
   openReviewCard(): void {
-    if (
-      this.form.invalid ||
-      this.isLoadingYearFaculties() ||
-      this.availableFacultiesForYear().length === 0
-    ) {
+    if (this.form.invalid || !this.canProceedToReview()) {
       this.form.markAllAsTouched();
       return;
     }
 
     this.submitError.set(null);
     this.isConfirmed.set(false);
-    // Lock primary form controls without re-triggering valueChanges streams
     this.form.disable({ emitEvent: false });
     this.isReviewing.set(true);
   }
 
   returnToPrimaryCard(): void {
-    if (this.budgetStore.isMutating()) {
-      return;
-    }
+    if (this.budgetStore.isMutating()) return;
 
     this.isReviewing.set(false);
     this.isConfirmed.set(false);
@@ -160,22 +172,16 @@ export class InitializeFundDialogComponent {
   }
 
   onSubmit(): void {
-    // Intercept Enter key inside input fields to open the review panel first
     if (!this.isReviewing()) {
       this.openReviewCard();
       return;
     }
 
-    if (
-      !this.isConfirmed() ||
-      this.budgetStore.isMutating() ||
-      this.availableFacultiesForYear().length === 0
-    ) {
+    if (!this.isConfirmed() || this.budgetStore.isMutating() || !this.canProceedToReview()) {
       return;
     }
 
     this.submitError.set(null);
-    // Use getRawValue() because form controls are disabled during review
     const raw = this.form.getRawValue();
     const targetYear = Number(raw.year);
 
@@ -189,13 +195,16 @@ export class InitializeFundDialogComponent {
         reason: raw.reason.trim(),
       })
       .subscribe({
-        next: () => {
+        next: (createdFund) => {
           this.snackBar.open(
             this.transloco.translate('finance.budgetManager.notifications.initializeSuccess'),
             undefined,
             { duration: 3000 }
           );
-          this.dialogRef.close(targetYear);
+          this.dialogRef.close({
+            year: createdFund?.year ?? targetYear,
+            facultyId: createdFund?.facultyId ?? raw.facultyId,
+          });
         },
         error: (err: unknown) => {
           this.submitError.set(this.resolveErrorMessage(err));
@@ -208,5 +217,13 @@ export class InitializeFundDialogComponent {
       return err.error.message;
     }
     return this.transloco.translate('finance.budgetManager.errors.mutationFailed');
+  }
+
+  private resolvePreferredFacultyId(available: Faculty[]): FacultyId {
+    const preferred = this.data.selectedFacultyId;
+    if (preferred && available.some((f) => f.id === preferred)) {
+      return preferred;
+    }
+    return available[0]?.id ?? FacultyId.FIT;
   }
 }

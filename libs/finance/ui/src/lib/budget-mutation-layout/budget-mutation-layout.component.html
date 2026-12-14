@@ -1,0 +1,219 @@
+<div class="multi-modal-wrapper">
+  <!-- Window 1: Primary Input Card -->
+  <div class="primary-modal-card" [class.is-locked]="isReviewing()">
+    <div class="modal-header-box d-flex align-items-center">
+      <div class="title-icon-wrapper me-3" [class.is-warning]="isWarningTheme()">
+        <mat-icon>{{ headerIcon() }}</mat-icon>
+      </div>
+      <div class="title-text-group d-flex flex-column">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <h2 class="main-title-text m-0">{{ title() }}</h2>
+          <span class="year-pill" [class.is-warning]="isWarningTheme()">
+            {{ badgeText() }}
+          </span>
+        </div>
+        <p class="sub-title-text m-0">{{ subtitle() }}</p>
+      </div>
+    </div>
+
+    <mat-dialog-content class="custom-content">
+      <form [formGroup]="form()" class="w-100 py-1" (ngSubmit)="openReview.emit()">
+        <div
+          class="themed-alert py-2 px-3 mb-3 d-flex align-items-start gap-2 small"
+          [class.warning]="noticeVariant() === 'warning'"
+          [class.info]="noticeVariant() === 'info'"
+          role="note"
+        >
+          <mat-icon class="alert-icon flex-shrink-0">
+            {{ noticeVariant() === 'warning' ? 'warning_amber' : 'info_outline' }}
+          </mat-icon>
+          <span>{{ noticeText() }}</span>
+        </div>
+
+        <div class="row g-3 m-0">
+          <!-- Domain-Specific Primary Controls -->
+          <ng-container *ngTemplateOutlet="primaryFieldsSlot()" />
+
+          <!-- Shared Audit Voucher Fields -->
+          <div class="col-md-6">
+            <mat-form-field appearance="outline" class="w-100 custom-field">
+              <mat-label>{{ 'finance.budgetManager.fields.referenceDocType' | transloco }}</mat-label>
+              <mat-icon matIconPrefix class="field-icon">description</mat-icon>
+              <mat-select formControlName="referenceDocType">
+                @for (docType of docTypes; track docType) {
+                  <mat-option [value]="docType">
+                    {{ 'finance.budgetManager.docTypes.' + docType | transloco }}
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <div class="col-md-6">
+            <mat-form-field appearance="outline" class="w-100 custom-field">
+              <mat-label>{{ 'finance.budgetManager.fields.referenceDocNo' | transloco }}</mat-label>
+              <mat-icon matIconPrefix class="field-icon">tag</mat-icon>
+              <input
+                matInput
+                type="text"
+                formControlName="referenceDocNo"
+                [placeholder]="'finance.budgetManager.placeholders.referenceDocNo' | transloco"
+              />
+              @if (form().get('referenceDocNo')?.invalid) {
+                <mat-error>{{ 'finance.budgetManager.errors.docNoMin' | transloco }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          <div class="col-12">
+            <mat-form-field appearance="outline" class="w-100 custom-field">
+              <mat-label>{{ 'finance.budgetManager.fields.reason' | transloco }}</mat-label>
+              <mat-icon matIconPrefix class="field-icon refined-textarea-icon">notes</mat-icon>
+              <textarea
+                matInput
+                rows="3"
+                formControlName="reason"
+                [placeholder]="'finance.budgetManager.placeholders.reason' | transloco"
+              ></textarea>
+              @if (form().get('reason')?.invalid) {
+                <mat-error>{{ 'finance.budgetManager.errors.reasonMin' | transloco }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+        </div>
+      </form>
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end" class="modal-footer">
+      <button
+        mat-button
+        type="button"
+        class="cancel-btn"
+        [disabled]="isReviewing() || isMutating()"
+        (click)="cancelModal.emit()"
+      >
+        {{ 'finance.budgetManager.actions.cancel' | transloco }}
+      </button>
+
+      <button
+        mat-flat-button
+        [color]="isWarningTheme() ? 'warn' : 'primary'"
+        type="button"
+        class="submit-btn px-4 ms-2"
+        [disabled]="isReviewing() || form().invalid || !canProceedToReview()"
+        (click)="openReview.emit()"
+      >
+        <span>{{ 'finance.budgetManager.actions.continueToReview' | transloco }}</span>
+        <mat-icon class="ms-2">arrow_forward</mat-icon>
+      </button>
+    </mat-dialog-actions>
+  </div>
+
+  <!-- Window 2: Secondary Slide-out Verification Card -->
+  @if (isReviewing()) {
+    <div class="secondary-modal-card" role="region" aria-live="polite">
+      <div class="card-header-box d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+          <mat-icon class="header-icon" [class.is-warning]="isWarningTheme()">fact_check</mat-icon>
+          <h4 class="m-0 fs-6 fw-bold section-heading">{{ reviewCardTitle() }}</h4>
+        </div>
+        <button
+          mat-icon-button
+          type="button"
+          [disabled]="isMutating()"
+          [attr.aria-label]="'finance.budgetManager.actions.returnToEdit' | transloco"
+          (click)="returnToEdit.emit()"
+        >
+          <mat-icon class="fs-5">close</mat-icon>
+        </button>
+      </div>
+
+      <div class="card-content-box d-flex flex-column gap-3">
+        <div class="themed-alert warning py-2 px-3 m-0 small d-flex align-items-start gap-2" role="alert">
+          <mat-icon class="alert-icon flex-shrink-0">gpp_maybe</mat-icon>
+          <span class="lh-sm">{{ reviewWarningText() }}</span>
+        </div>
+
+        <div class="review-summary-card">
+          <!-- Domain-Specific Verification Rows -->
+          <ng-container *ngTemplateOutlet="reviewSummarySlot()" />
+
+          <!-- Shared Audit Voucher Verification Rows -->
+          <div class="review-row">
+            <span class="review-row__label">
+              {{ 'finance.budgetManager.fields.referenceDocType' | transloco }}
+            </span>
+            <span class="review-row__value">
+              {{
+                'finance.budgetManager.docTypes.' + form().get('referenceDocType')?.value
+                  | transloco
+              }}
+            </span>
+          </div>
+
+          <div class="review-row">
+            <span class="review-row__label">
+              {{ 'finance.budgetManager.fields.referenceDocNo' | transloco }}
+            </span>
+            <code class="review-doc-code">
+              {{ form().get('referenceDocNo')?.value?.trim() }}
+            </code>
+          </div>
+
+          <div class="review-row review-row--column">
+            <span class="review-row__label">
+              {{ 'finance.budgetManager.fields.reason' | transloco }}
+            </span>
+            <p class="review-reason-text">{{ form().get('reason')?.value?.trim() }}</p>
+          </div>
+        </div>
+
+        <div class="confirm-checkbox-box p-2 rounded-3">
+          <mat-checkbox
+            color="primary"
+            [checked]="isConfirmed()"
+            [disabled]="isMutating()"
+            (change)="confirmedChange.emit($event.checked)"
+          >
+            <span class="confirm-checkbox-label">{{ confirmCheckboxText() }}</span>
+          </mat-checkbox>
+        </div>
+
+        @let errText = submitError();
+        @if (errText) {
+          <div class="themed-alert danger py-2 px-3 m-0 small d-flex align-items-center gap-2" role="alert">
+            <mat-icon class="alert-icon flex-shrink-0">error_outline</mat-icon>
+            <span>{{ errText }}</span>
+          </div>
+        }
+
+        <div class="d-flex align-items-center justify-content-end gap-2 pt-2 border-top">
+          <button
+            mat-button
+            type="button"
+            [disabled]="isMutating()"
+            (click)="returnToEdit.emit()"
+          >
+            {{ 'finance.budgetManager.actions.returnToEdit' | transloco }}
+          </button>
+
+          <button
+            mat-flat-button
+            [color]="isWarningTheme() ? 'warn' : 'primary'"
+            type="button"
+            class="submit-btn px-3"
+            [disabled]="!isConfirmed() || isMutating()"
+            (click)="confirmSubmit.emit()"
+          >
+            @if (isMutating()) {
+              <mat-spinner diameter="18" class="me-2"></mat-spinner>
+            } @else {
+              <mat-icon class="me-2">{{ confirmButtonIcon() }}</mat-icon>
+            }
+            <span>{{ confirmButtonLabel() }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

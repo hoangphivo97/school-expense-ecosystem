@@ -50,7 +50,8 @@
       "confirmInitialize": "Confirm & Commit to Ledger",
       "continueToReview": "Review",
       "returnToEdit": "Return",
-      "confirmTopUp": "Confirm Top-Up"
+      "confirmTopUp": "Confirm Top-Up",
+      "confirmDeduction": "Confirm Deduction"
     },
     "dialogs": {
       "initialize": {
@@ -62,11 +63,22 @@
         "confirmCheckbox": "I confirm that the Fiscal Year ({{ year }}) and TWD budget ceiling match the approved official document.",
         "previewLabel": "Confirmed Allocation Ceiling"
       },
-      "topUp": {
-        "title": "Top Up Faculty Budget"
-      },
-      "deduct": {
-        "title": "Deduct Faculty Budget"
+      "adjustFund": "Adjust Budget",
+      "adjust": {
+        "title": "Adjust Faculty Budget",
+        "modeLabel": "Adjustment Type",
+        "topUpTitle": "Top Up Faculty Budget",
+        "deductTitle": "Deduct Faculty Budget",
+        "reviewCardTitle": "Adjustment Verification",
+        "topUpNotice": "Increases the faculty's annual spending ceiling and records an immutable TOP_UP entry in the audit ledger.",
+        "deductNotice": "Reduces unallocated headroom only. Maximum deductible amount is {{ remaining }} TWD.",
+        "topUpAmountLabel": "Top-Up Amount (TWD)",
+        "deductAmountLabel": "Deduction Amount (TWD)",
+        "projectedRemainingLabel": "Projected Remaining Balance",
+        "newTotalLabel": "Total Ceiling Change",
+        "newRemainingLabel": "Remaining Balance Change",
+        "reviewWarning": "Verify the adjustment amount for {{ faculty }} ({{ year }}). Once committed, this ledger entry cannot be altered or deleted.",
+        "confirmCheckbox": "I confirm this budget adjustment for {{ faculty }} ({{ year }}) matches the approved official voucher."
       }
     },
     "auditDrawer": {
@@ -81,8 +93,8 @@
     },
     "notifications": {
       "initializeSuccess": "Faculty annual budget initialized successfully.",
-      "topUpSuccess": "Budget top-up committed to ledger.",
-      "deductSuccess": "Budget deduction committed to ledger."
+      "topUpSuccess": "Faculty budget topped up successfully.",
+      "deductionSuccess": "Faculty budget deducted successfully."
     },
     "errors": {
       "loadFailed": "Failed to synchronize departmental budget records from server.",
@@ -91,7 +103,8 @@
       "amountMin": "Amount must be at least 1 TWD.",
       "exceedsRemaining": "Deduction amount cannot exceed the remaining available balance.",
       "docNoMin": "Reference document number must be at least 3 characters.",
-      "reasonMin": "Administrative reason must be at least 5 characters."
+      "reasonMin": "Administrative reason must be at least 5 characters.",
+      "deductionExceedsRemaining": "Deduction cannot exceed unallocated remaining balance ({{ max }} TWD)."
     }
   }
 }

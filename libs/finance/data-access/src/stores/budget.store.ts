@@ -100,6 +100,45 @@ export class BudgetStore {
     return faculties.filter((faculty) => !existingIds.has(faculty.id));
   });
 
+  private createMockFundsForYear(year: number): DepartmentFund[] {
+    const now = new Date().toISOString();
+    return [
+      {
+        fundId: `${year}_${FacultyId.FIT}`,
+        facultyId: FacultyId.FIT,
+        year,
+        totalBudget: 1200000,
+        allocatedBudget: 780000,
+        remainingBudget: 420000,
+        status: 'ACTIVE' as DepartmentFund['status'],
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        fundId: `${year}_${FacultyId.FBE}`,
+        facultyId: FacultyId.FBE,
+        year,
+        totalBudget: 850000,
+        allocatedBudget: 850000,
+        remainingBudget: 0,
+        status: 'ACTIVE' as DepartmentFund['status'],
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        fundId: `${year}_${FacultyId.FIT}`,
+        facultyId: FacultyId.FIT,
+        year,
+        totalBudget: 600000,
+        allocatedBudget: 390000,
+        remainingBudget: 210000,
+        status: 'FROZEN' as DepartmentFund['status'],
+        createdAt: now,
+        updatedAt: now,
+      },
+    ];
+  }
+
   constructor() {
     this.loadOverviewTrigger$
       .pipe(
@@ -108,7 +147,8 @@ export class BudgetStore {
           this.errorMessageSignal.set(null);
         }),
         switchMap((year) =>
-          this.budgetApi.getAnnualOverview({ year }).pipe(
+          // TEMPORARY UI MOCK: Replace with `this.budgetApi.getAnnualOverview({ year })` after UI check
+          of(this.createMockFundsForYear(year)).pipe(
             catchError(() => {
               this.errorMessageSignal.set('finance.budgetManager.errors.loadFailed');
               return of<DepartmentFund[]>([]);
@@ -199,6 +239,9 @@ export class BudgetStore {
         finalize(() => this.isLoadingLogsSignal.set(false))
       )
       .subscribe((page) => {
+        if (this.activeAuditFundSignal()?.fundId !== fundId) {
+          return;
+        }
         this.auditLogsSignal.update((prev) => (cursor ? [...prev, ...page.items] : page.items));
         this.auditNextCursorSignal.set(page.nextCursor);
       });

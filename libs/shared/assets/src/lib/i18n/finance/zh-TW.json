@@ -46,7 +46,8 @@
       "confirmInitialize": "確認寫入帳本",
       "continueToReview": "核對明細",
       "returnToEdit": "返回修改",
-      "confirmTopUp": "確認追加預算"
+      "confirmTopUp": "確認追加預算",
+      "confirmDeduction": "確認扣減預算"
     },
     "placeholders": {
       "referenceDocNo": "例如：校會字第1150001234號",
@@ -62,11 +63,22 @@
         "confirmCheckbox": "本人已核對上述會計年度（{{ year }}）與新台幣預算額度均與核准公文一致。",
         "previewLabel": "確認核定預算總額"
       },
-      "topUp": {
-        "title": "追加學院預算額度"
-      },
-      "deduct": {
-        "title": "扣減學院預算額度"
+      "adjustFund": "調整預算額度",
+      "adjust": {
+        "title": "調整學院預算額度",
+        "modeLabel": "調整類型",
+        "topUpTitle": "追加學院預算額度",
+        "deductTitle": "扣減學院預算額度",
+        "reviewCardTitle": "預算調整核對確認",
+        "topUpNotice": "追加該學院年度預算上限，並於稽核帳本寫入不可竄改之追加紀錄。",
+        "deductNotice": "僅可扣減尚未動支之剩餘額度，本次最高可扣減 {{ remaining }} TWD。",
+        "topUpAmountLabel": "追加金額 (TWD)",
+        "deductAmountLabel": "扣減金額 (TWD)",
+        "projectedRemainingLabel": "調整後預估剩餘額度",
+        "newTotalLabel": "總預算上限變動",
+        "newRemainingLabel": "剩餘可用額度變動",
+        "reviewWarning": "請核對 {{ faculty }}（{{ year }} 年度）之調整金額。寫入帳本後即無法修改或刪除。",
+        "confirmCheckbox": "本人已核對上述 {{ faculty }}（{{ year }} 年度）預算調整明細均與核准憑證一致。"
       }
     },
     "auditDrawer": {
@@ -81,8 +93,8 @@
     },
     "notifications": {
       "initializeSuccess": "學院年度預算額度已成功初始化。",
-      "topUpSuccess": "預算追加交易已成功寫入稽核帳本。",
-      "deductSuccess": "預算扣減交易已成功寫入稽核帳本。"
+      "topUpSuccess": "已成功追加學院預算額度。",
+      "deductionSuccess": "已成功扣減學院預算額度。"
     },
     "errors": {
       "loadFailed": "無法從伺服器同步學院預算額度資料。",
@@ -91,7 +103,8 @@
       "amountMin": "金額必須大於或等於 1 TWD。",
       "exceedsRemaining": "扣減金額不可超過目前剩餘可用餘額。",
       "docNoMin": "核准文號長度至少需 3 個字元。",
-      "reasonMin": "行政異動事由長度至少需 5 個字元。"
+      "reasonMin": "行政異動事由長度至少需 5 個字元。",
+      "deductionExceedsRemaining": "扣減金額不可超過目前未動支之剩餘額度（{{ max }} TWD）。"
     }
   }
 }
