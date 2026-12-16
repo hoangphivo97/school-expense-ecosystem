@@ -35,6 +35,13 @@
       "referenceDocNo": "公文 / 核准文號",
       "reason": "行政異動事由"
     },
+    "docTypes": {
+      "ADMINISTRATIVE_MEETING_RESOLUTION": "行政會議決議",
+      "BUDGET_COMMITTEE_APPROVAL": "預算分配委員會決議",
+      "OFFICIAL_MEMO": "核定簽呈",
+      "OFFICIAL_DISPATCH": "學校核定公文 / 函文",
+      "SETTLEMENT_REPORT": "結案報告"
+    },
     "actions": {
       "initializeFund": "初始化學院預算",
       "viewHistory": "檢視預算稽核明細",
@@ -78,7 +85,8 @@
         "newTotalLabel": "總預算上限變動",
         "newRemainingLabel": "剩餘可用額度變動",
         "reviewWarning": "請核對 {{ faculty }}（{{ year }} 年度）之調整金額。寫入帳本後即無法修改或刪除。",
-        "confirmCheckbox": "本人已核對上述 {{ faculty }}（{{ year }} 年度）預算調整明細均與核准憑證一致。"
+        "confirmCheckbox": "本人已核對上述 {{ faculty }}（{{ year }} 年度）預算調整明細均與核准憑證一致。",
+        "deductCeilingReachedTooltip": "預算已全數分配（達上限 100%），目前無未動支餘額可供扣減。"
       }
     },
     "auditDrawer": {

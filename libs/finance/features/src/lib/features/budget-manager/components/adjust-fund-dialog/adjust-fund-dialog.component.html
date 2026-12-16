@@ -1,6 +1,7 @@
 <lib-budget-mutation-layout
   [form]="form"
   headerIcon="tune"
+  [allowedDocTypes]="allowedDocTypes()"
   [title]="'finance.budgetManager.dialogs.adjust.title' | transloco"
   [subtitle]="data.fund.facultyName"
   [badgeText]="data.fund.facultyId + ' • ' + data.fund.year"
@@ -57,7 +58,9 @@
         <mat-button-toggle
           value="DEDUCTION"
           class="mode-option mode-option--deduct"
-          [disabled]="isReviewing() || !canDeduct()"
+          [disabled]="isReviewing() || !canDeduct()",
+          [matTooltip]="'finance.budgetManager.dialogs.adjust.deductCeilingReachedTooltip' | transloco"
+          [matTooltipDisabled]="canDeduct()"
         >
           <div class="d-flex align-items-center justify-content-center gap-2 py-1">
             <mat-icon>remove_circle_outline</mat-icon>

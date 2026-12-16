@@ -1,0 +1,1 @@
+export type BudgetMutationAction = 'INITIALIZE' | 'TOP_UP' | 'DEDUCTION';

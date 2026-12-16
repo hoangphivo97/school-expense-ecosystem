@@ -11,7 +11,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { BudgetApiService, BudgetStore } from '@school-expense-ecosystem/finance/data-access';
-import { BudgetReferenceDocType } from '@school-expense-ecosystem/finance/types';
+import { ALLOWED_BUDGET_DOC_TYPES, BudgetReferenceDocType } from '@school-expense-ecosystem/finance/types';
 import { BudgetMutationLayoutComponent } from '@school-expense-ecosystem/finance/ui';
 import { MasterDataStore } from '@school-expense-ecosystem/shared/data-access';
 import { Faculty, FacultyId } from '@school-expense-ecosystem/shared/types';
@@ -61,6 +61,7 @@ export class InitializeFundDialogComponent {
   readonly isLoadingYearFaculties = signal<boolean>(false);
   readonly isReviewing = signal<boolean>(false);
   readonly isConfirmed = signal<boolean>(false);
+  readonly allowedDocTypes = ALLOWED_BUDGET_DOC_TYPES.INITIALIZE;
 
   readonly selectableYears = computed(() => {
     const currentYear = new Date().getFullYear();
@@ -76,7 +77,7 @@ export class InitializeFundDialogComponent {
     ],
     totalBudget: [100000, [Validators.required, Validators.min(1)]],
     referenceDocType: [
-      BudgetReferenceDocType.BUDGET_COMMITTEE_APPROVAL,
+      ALLOWED_BUDGET_DOC_TYPES.INITIALIZE[0],
       [Validators.required],
     ],
     referenceDocNo: ['', [Validators.required, Validators.minLength(3)]],

@@ -36,6 +36,7 @@ export class BudgetMutationLayoutComponent {
   readonly form = input.required<FormGroup>();
   readonly primaryFieldsSlot = input.required<TemplateRef<unknown>>();
   readonly reviewSummarySlot = input.required<TemplateRef<unknown>>();
+  readonly allowedDocTypes = input.required<readonly BudgetReferenceDocType[]>();
 
   // Header and banner metadata
   readonly headerIcon = input.required<string>();
@@ -66,6 +67,4 @@ export class BudgetMutationLayoutComponent {
   readonly returnToEdit = output<void>();
   readonly confirmedChange = output<boolean>();
   readonly confirmSubmit = output<void>();
-
-  readonly docTypes = Object.values(BudgetReferenceDocType);
 }

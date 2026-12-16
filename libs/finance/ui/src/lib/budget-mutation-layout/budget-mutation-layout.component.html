@@ -40,7 +40,7 @@
               <mat-label>{{ 'finance.budgetManager.fields.referenceDocType' | transloco }}</mat-label>
               <mat-icon matIconPrefix class="field-icon">description</mat-icon>
               <mat-select formControlName="referenceDocType">
-                @for (docType of docTypes; track docType) {
+                @for (docType of allowedDocTypes(); track docType) {
                   <mat-option [value]="docType">
                     {{ 'finance.budgetManager.docTypes.' + docType | transloco }}
                   </mat-option>

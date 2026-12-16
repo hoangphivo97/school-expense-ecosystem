@@ -6,5 +6,9 @@ export * from './lib/enums/budget-ledger-source.enum';
 export * from './lib/interfaces/budget-audit.interface';
 export * from './lib/interfaces/budget.interface';
 
+export * from './lib/interfaces/budget-mutaion.type';
+
 export * from './lib/payloads/department-fund.payload';
 export * from './lib/payloads/budget-audit.payload';
+
+export * from './lib/constants/budget-doc-rules.constant';

@@ -35,6 +35,13 @@
       "referenceDocNo": "Reference Document No.",
       "reason": "Administrative Reason"
     },
+    "docTypes": {
+      "ADMINISTRATIVE_MEETING_RESOLUTION": "Administrative Meeting Resolution",
+      "BUDGET_COMMITTEE_APPROVAL": "Budget Committee Approval",
+      "OFFICIAL_MEMO": "Signed Internal Memo",
+      "OFFICIAL_DISPATCH": "Official University Dispatch",
+      "SETTLEMENT_REPORT": "Activity Settlement Report"
+    },
     "placeholders": {
       "referenceDocNo": "e.g. DOC-2026-FIN-001",
       "reason": "Specify the approved budget allocation resolution or purpose..."
@@ -78,7 +85,8 @@
         "newTotalLabel": "Total Ceiling Change",
         "newRemainingLabel": "Remaining Balance Change",
         "reviewWarning": "Verify the adjustment amount for {{ faculty }} ({{ year }}). Once committed, this ledger entry cannot be altered or deleted.",
-        "confirmCheckbox": "I confirm this budget adjustment for {{ faculty }} ({{ year }}) matches the approved official voucher."
+        "confirmCheckbox": "I confirm this budget adjustment for {{ faculty }} ({{ year }}) matches the approved official voucher.",
+        "deductCeilingReachedTooltip": "Allocation ceiling reached (100% allocated). No unallocated balance remains to deduct."
       }
     },
     "auditDrawer": {

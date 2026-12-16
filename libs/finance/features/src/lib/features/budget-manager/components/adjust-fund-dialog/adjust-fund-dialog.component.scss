@@ -18,6 +18,14 @@
       background-color: var(--status-warning-bg);
       color: var(--status-warning-text);
     }
+
+    &.mode-option--deduct.mat-button-toggle-disabled {
+      pointer-events: auto;
+      
+      ::ng-deep .mat-button-toggle-button {
+        cursor: not-allowed;
+      }
+    }
   }
 }
 

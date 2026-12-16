@@ -9,9 +9,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTooltip } from '@angular/material/tooltip';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { BudgetStore, DepartmentFundViewItem } from '@school-expense-ecosystem/finance/data-access';
-import { BudgetReferenceDocType } from '@school-expense-ecosystem/finance/types';
+import { ALLOWED_BUDGET_DOC_TYPES } from '@school-expense-ecosystem/finance/types';
 import { BudgetMutationLayoutComponent } from '@school-expense-ecosystem/finance/ui';
 
 
@@ -33,6 +34,7 @@ export interface AdjustFundDialogData {
     MatIconModule,
     TranslocoModule,
     BudgetMutationLayoutComponent,
+    MatTooltip
   ],
   templateUrl: './adjust-fund-dialog.component.html',
   styleUrl: './adjust-fund-dialog.component.scss',
@@ -63,7 +65,7 @@ export class AdjustFundDialogComponent {
     mode: [this.resolvedInitialMode, [Validators.required]],
     amount: [10000, [Validators.required, Validators.min(1)]],
     referenceDocType: [
-      BudgetReferenceDocType.BUDGET_COMMITTEE_APPROVAL,
+      ALLOWED_BUDGET_DOC_TYPES[this.resolvedInitialMode][0],
       [Validators.required],
     ],
     referenceDocNo: ['', [Validators.required, Validators.minLength(3)]],
@@ -99,6 +101,8 @@ export class AdjustFundDialogComponent {
       : this.data.fund.remainingBudget + delta;
   });
 
+  readonly allowedDocTypes = computed(() => ALLOWED_BUDGET_DOC_TYPES[this.selectedMode()]);
+
   constructor() {
     this.syncAmountValidators(this.resolvedInitialMode);
 
@@ -106,6 +110,7 @@ export class AdjustFundDialogComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((mode) => {
         this.syncAmountValidators(mode);
+        this.syncReferenceDocType(mode);
       });
   }
 
@@ -186,5 +191,18 @@ export class AdjustFundDialogComponent {
       return err.error.message;
     }
     return this.transloco.translate('finance.budgetManager.errors.mutationFailed');
+  }
+
+  private syncReferenceDocType(mode: FundAdjustmentMode): void {
+    const docTypeCtrl = this.form.controls.referenceDocType;
+    const allowed = ALLOWED_BUDGET_DOC_TYPES[mode];
+
+    // Keep user's explicit choice if still valid for the new mode; otherwise apply default
+    if (docTypeCtrl.dirty && allowed.includes(docTypeCtrl.value)) {
+      return;
+    }
+
+    docTypeCtrl.setValue(allowed[0], { emitEvent: false });
+    docTypeCtrl.markAsPristine();
   }
 }
