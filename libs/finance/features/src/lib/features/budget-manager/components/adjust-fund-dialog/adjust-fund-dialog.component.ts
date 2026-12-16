@@ -53,8 +53,23 @@ export class AdjustFundDialogComponent {
   readonly submitError = signal<string | null>(null);
   readonly isReviewing = signal<boolean>(false);
   readonly isConfirmed = signal<boolean>(false);
+  readonly isDeduction = computed(() => this.selectedMode() === 'DEDUCTION');
 
   readonly canDeduct = computed(() => this.data.fund.remainingBudget > 0);
+
+  readonly headerIcon = computed(() =>
+    this.isDeduction() ? 'remove_circle_outline' : 'add_circle_outline'
+  );
+
+  readonly dialogTitleKey = computed(() =>
+    this.isDeduction()
+      ? 'finance.budgetManager.dialogs.adjust.deductTitle'
+      : 'finance.budgetManager.dialogs.adjust.topUpTitle'
+  );
+
+  readonly themeVariant = computed<'success' | 'warning'>(() =>
+    this.isDeduction() ? 'warning' : 'success'
+  );
 
   private readonly resolvedInitialMode: FundAdjustmentMode =
     this.data.initialMode === 'DEDUCTION' && this.data.fund.remainingBudget > 0
@@ -79,8 +94,6 @@ export class AdjustFundDialogComponent {
   private readonly amountInput = toSignal(this.form.controls.amount.valueChanges, {
     initialValue: this.form.controls.amount.value,
   });
-
-  readonly isDeduction = computed(() => this.selectedMode() === 'DEDUCTION');
 
   readonly adjustmentAmount = computed(() => {
     const raw = Number(this.amountInput());

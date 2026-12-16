@@ -10,10 +10,9 @@
     color: var(--text-secondary);
 
     &.mat-button-toggle-checked.mode-option--topup {
-      background-color: var(--purple-bland-8);
-      color: var(--primary-color);
+      background-color: var(--status-success-bg);
+      color: var(--status-success-text);
     }
-
     &.mat-button-toggle-checked.mode-option--deduct {
       background-color: var(--status-warning-bg);
       color: var(--status-warning-text);

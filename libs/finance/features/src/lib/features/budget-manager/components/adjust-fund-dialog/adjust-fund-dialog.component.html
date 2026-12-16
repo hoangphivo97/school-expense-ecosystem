@@ -1,53 +1,30 @@
-<lib-budget-mutation-layout
-  [form]="form"
-  headerIcon="tune"
-  [allowedDocTypes]="allowedDocTypes()"
-  [title]="'finance.budgetManager.dialogs.adjust.title' | transloco"
-  [subtitle]="data.fund.facultyName"
-  [badgeText]="data.fund.facultyId + ' • ' + data.fund.year"
-  [noticeText]="
+<lib-budget-mutation-layout [form]="form" [headerIcon]="headerIcon()" [allowedDocTypes]="allowedDocTypes()"
+  [title]="dialogTitleKey() | transloco" [subtitle]="data.fund.facultyName"
+  [badgeText]="data.fund.facultyId + ' • ' + data.fund.year" [noticeText]="
     (isDeduction()
       ? 'finance.budgetManager.dialogs.adjust.deductNotice'
       : 'finance.budgetManager.dialogs.adjust.topUpNotice')
       | transloco: { remaining: (data.fund.remainingBudget | number: '1.0-0') }
-  "
-  [noticeVariant]="isDeduction() ? 'warning' : 'info'"
-  [isWarningTheme]="isDeduction()"
-  [reviewCardTitle]="'finance.budgetManager.dialogs.adjust.reviewCardTitle' | transloco"
-  [reviewWarningText]="
+  " [noticeVariant]="isDeduction() ? 'warning' : 'info'" [themeVariant]="themeVariant()"
+  [reviewCardTitle]="'finance.budgetManager.dialogs.adjust.reviewCardTitle' | transloco" [reviewWarningText]="
     'finance.budgetManager.dialogs.adjust.reviewWarning'
       | transloco: { faculty: data.fund.facultyId, year: data.fund.year }
-  "
-  [confirmCheckboxText]="
+  " [confirmCheckboxText]="
     'finance.budgetManager.dialogs.adjust.confirmCheckbox'
       | transloco: { faculty: data.fund.facultyId, year: data.fund.year }
-  "
-  [confirmButtonLabel]="
+  " [confirmButtonLabel]="
     (isDeduction()
       ? 'finance.budgetManager.actions.confirmDeduction'
       : 'finance.budgetManager.actions.confirmTopUp') | transloco
-  "
-  [isReviewing]="isReviewing()"
-  [isConfirmed]="isConfirmed()"
-  [isMutating]="budgetStore.isMutating()"
-  [submitError]="submitError()"
-  [primaryFieldsSlot]="adjustFieldsTpl"
-  [reviewSummarySlot]="adjustSummaryTpl"
-  (cancelModal)="dialogRef.close(false)"
-  (openReview)="openReviewCard()"
-  (returnToEdit)="returnToPrimaryCard()"
-  (confirmedChange)="isConfirmed.set($event)"
-  (confirmSubmit)="onSubmit()"
->
+  " [isReviewing]="isReviewing()" [isConfirmed]="isConfirmed()" [isMutating]="budgetStore.isMutating()"
+  [submitError]="submitError()" [primaryFieldsSlot]="adjustFieldsTpl" [reviewSummarySlot]="adjustSummaryTpl"
+  (cancelModal)="dialogRef.close(false)" (openReview)="openReviewCard()" (returnToEdit)="returnToPrimaryCard()"
+  (confirmedChange)="isConfirmed.set($event)" (confirmSubmit)="onSubmit()">
   <!-- Slot 1: Mode Switcher, Current Balance Snapshot & Delta Input -->
   <ng-template #adjustFieldsTpl>
     <div class="col-12" [formGroup]="form">
-      <mat-button-toggle-group
-        formControlName="mode"
-        class="w-100 adjustment-mode-toggle"
-        [disabled]="isReviewing()"
-        [attr.aria-label]="'finance.budgetManager.dialogs.adjust.modeLabel' | transloco"
-      >
+      <mat-button-toggle-group formControlName="mode" class="w-100 adjustment-mode-toggle" [disabled]="isReviewing()"
+        [attr.aria-label]="'finance.budgetManager.dialogs.adjust.modeLabel' | transloco">
         <mat-button-toggle value="TOP_UP" class="mode-option mode-option--topup">
           <div class="d-flex align-items-center justify-content-center gap-2 py-1">
             <mat-icon>add_circle_outline</mat-icon>
@@ -55,13 +32,10 @@
           </div>
         </mat-button-toggle>
 
-        <mat-button-toggle
-          value="DEDUCTION"
-          class="mode-option mode-option--deduct"
-          [disabled]="isReviewing() || !canDeduct()",
+        <mat-button-toggle value="DEDUCTION" class="mode-option mode-option--deduct"
+          [disabled]="isReviewing() || !canDeduct()" ,
           [matTooltip]="'finance.budgetManager.dialogs.adjust.deductCeilingReachedTooltip' | transloco"
-          [matTooltipDisabled]="canDeduct()"
-        >
+          [matTooltipDisabled]="canDeduct()">
           <div class="d-flex align-items-center justify-content-center gap-2 py-1">
             <mat-icon>remove_circle_outline</mat-icon>
             <span>{{ 'finance.budgetManager.actions.deduct' | transloco }}</span>
@@ -103,34 +77,28 @@
       <mat-form-field appearance="outline" class="w-100 custom-field">
         <mat-label>
           {{
-            (isDeduction()
-              ? 'finance.budgetManager.dialogs.adjust.deductAmountLabel'
-              : 'finance.budgetManager.dialogs.adjust.topUpAmountLabel') | transloco
+          (isDeduction()
+          ? 'finance.budgetManager.dialogs.adjust.deductAmountLabel'
+          : 'finance.budgetManager.dialogs.adjust.topUpAmountLabel') | transloco
           }}
         </mat-label>
         <mat-icon matIconPrefix class="field-icon">payments</mat-icon>
-        <input
-          matInput
-          type="number"
-          min="1"
-          [max]="isDeduction() ? data.fund.remainingBudget : null"
-          step="1000"
-          formControlName="amount"
-        />
+        <input matInput type="number" min="1" [max]="isDeduction() ? data.fund.remainingBudget : null" step="1000"
+          formControlName="amount" />
         <span matTextSuffix class="currency-suffix">TWD</span>
         @if (form.controls.amount.hasError('required') || form.controls.amount.hasError('min')) {
-          <mat-error>{{ 'finance.budgetManager.errors.amountMin' | transloco }}</mat-error>
+        <mat-error>{{ 'finance.budgetManager.errors.amountMin' | transloco }}</mat-error>
         } @else if (form.controls.amount.hasError('max')) {
-          <mat-error>
-            {{
-              'finance.budgetManager.errors.deductionExceedsRemaining'
-                | transloco: { max: (data.fund.remainingBudget | number: '1.0-0') }
-            }}
-          </mat-error>
+        <mat-error>
+          {{
+          'finance.budgetManager.errors.deductionExceedsRemaining'
+          | transloco: { max: (data.fund.remainingBudget | number: '1.0-0') }
+          }}
+        </mat-error>
         }
       </mat-form-field>
 
-      <div class="amount-preview-card mt-1" [class.is-warning]="isDeduction()">
+      <div class="amount-preview-card mt-1" [class.is-success]="!isDeduction()" [class.is-warning]="isDeduction()">
         <span class="amount-preview-label">
           {{ 'finance.budgetManager.dialogs.adjust.projectedRemainingLabel' | transloco }}
         </span>
@@ -155,12 +123,12 @@
     <div class="review-row review-row--highlight">
       <span class="review-row__label">
         {{
-          (isDeduction()
-            ? 'finance.budgetManager.dialogs.adjust.deductAmountLabel'
-            : 'finance.budgetManager.dialogs.adjust.topUpAmountLabel') | transloco
+        (isDeduction()
+        ? 'finance.budgetManager.dialogs.adjust.deductAmountLabel'
+        : 'finance.budgetManager.dialogs.adjust.topUpAmountLabel') | transloco
         }}
       </span>
-      <strong class="review-amount-value" [class.is-warning]="isDeduction()">
+      <strong class="review-amount-value" [class.is-success]="!isDeduction()" [class.is-warning]="isDeduction()">
         {{ isDeduction() ? '-' : '+' }}{{ adjustmentAmount() | number: '1.0-0' }} TWD
       </strong>
     </div>

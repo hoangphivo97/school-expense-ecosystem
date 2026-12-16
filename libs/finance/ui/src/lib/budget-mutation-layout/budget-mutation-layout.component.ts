@@ -45,7 +45,7 @@ export class BudgetMutationLayoutComponent {
   readonly badgeText = input.required<string>();
   readonly noticeText = input.required<string>();
   readonly noticeVariant = input<'info' | 'warning'>('info');
-  readonly isWarningTheme = input<boolean>(false);
+  readonly themeVariant = input<'primary' | 'success' | 'warning'>('primary');
 
   // Secondary verification panel metadata
   readonly reviewCardTitle = input.required<string>();
