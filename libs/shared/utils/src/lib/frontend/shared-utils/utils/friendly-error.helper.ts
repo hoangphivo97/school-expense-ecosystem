@@ -1,8 +1,15 @@
 import { DialogError, ErrorResponse } from "@school-expense-ecosystem/shared/types";
 
-export function getFriendlyErrorMessage(error: any): DialogError {
-  // Fallback boundary configuration for null or undefined errors
-  if (!error) {
+interface RawOperationalError {
+  code?: string;
+  status?: number;
+  message?: string;
+  error?: Partial<ErrorResponse>;
+}
+
+export function getFriendlyErrorMessage(rawError: unknown): DialogError {
+  // Fallback boundary configuration for null, undefined, or non-object errors
+  if (!rawError || typeof rawError !== 'object') {
     return {
       statusCode: 500,
       errorCode: 'FE_UNHANDLED_FALLBACK',
@@ -11,6 +18,8 @@ export function getFriendlyErrorMessage(error: any): DialogError {
       hint: 'Please try again later.',
     };
   }
+
+  const error = rawError as RawOperationalError;
 
   // 🌟 PHASE 1: Process Direct Frontend Firebase Authentication SDK Errors
   if (error.code) {

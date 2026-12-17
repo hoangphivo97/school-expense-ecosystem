@@ -1,4 +1,4 @@
-﻿name: Continuous Deployment to Firebase
+﻿name: Deploy Frontends to Firebase
 
 on:
   push:
@@ -7,13 +7,17 @@ on:
     paths-ignore:
       - 'CHANGELOG.md'
       - 'package.json'
+  # Allow manual rebuilds when only Dockerfile or package.json changes
+  workflow_dispatch:
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
   build-and-deploy:
-    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+    # Guard against null head_commit when triggered via workflow_dispatch
+    if: "github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip ci]')"
     runs-on: ubuntu-latest
 
     steps:
@@ -41,8 +45,20 @@ jobs:
       - name: Derive appropriate SHAs for affected commands
         uses: nrwl/nx-set-shas@v4
 
+      - name: Check whether backend is affected
+        id: backend
+        run: |
+          AFFECTED=$(yarn nx show projects --affected | tr -d '\r')
+          echo "Affected projects: $AFFECTED"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || echo "$AFFECTED" | grep -qx "backend"; then
+            echo "affected=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "affected=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Deploy Affected Applications Only
         env:
-          NODE_OPTIONS: "--max-old-space-size=6144"
+          NODE_OPTIONS: '--max-old-space-size=6144'
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
-        run: yarn nx affected -t deploy
+        # Exclude backend because NestJS is deployed via deploy-backend.yml to Render
+        run: yarn nx affected -t deploy --exclude=backend

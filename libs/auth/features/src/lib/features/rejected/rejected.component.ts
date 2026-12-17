@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { faEnvelope} from '@fortawesome/free-solid-svg-icons/faEnvelope';
@@ -8,6 +8,7 @@ import { faRightFromBracket } from '@fortawesome/free-solid-svg-icons/faRightFro
 import { UserStatus } from '@school-expense-ecosystem/shared/types';
 import { TRANSLOCO_SCOPE, TranslocoModule } from '@jsverse/transloco';
 import { MatButtonModule } from '@angular/material/button';
+import { AuthService } from '@school-expense-ecosystem/auth/data-access';
 
 interface RestrictionNavigationState {
   status?: UserStatus;
@@ -26,6 +27,11 @@ interface RestrictionNavigationState {
 })
 export class RejectedComponent {
   private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+
+  readonly status = input<UserStatus | undefined>(undefined);
+  readonly reason = input<string | undefined>(undefined);
+  readonly embedded = input<boolean>(false);
 
   // Expose icon
   protected readonly faUserSlash = faUserSlash;
@@ -34,18 +40,18 @@ export class RejectedComponent {
   protected readonly faRightFromBracket = faRightFromBracket;
 
   protected readonly restrictionData = computed<RestrictionNavigationState>(() => {
-    const activeNav = this.router.currentNavigation()?.extras.state as RestrictionNavigationState;
-    const persistentState = history.state as RestrictionNavigationState;
+    const activeNav = this.router.currentNavigation()?.extras.state as RestrictionNavigationState | undefined;
+    const persistentState = history.state as RestrictionNavigationState | undefined;
 
     return {
-      status: activeNav?.status || persistentState?.status,
-      reason: activeNav?.reason || persistentState?.reason
+      status: this.status() ?? activeNav?.status ?? persistentState?.status,
+      reason: this.reason() ?? activeNav?.reason ?? persistentState?.reason
     };
   });
 
-  readonly userStatuEnum = UserStatus
+  readonly userStatusEnum = UserStatus
 
   navigateToLogin(): void {
-    this.router.navigate(['/auth']);
+    void this.authService.signOut();
   }
 }

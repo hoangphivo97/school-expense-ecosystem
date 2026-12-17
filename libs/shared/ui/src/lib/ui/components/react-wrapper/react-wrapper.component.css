@@ -1,8 +1,0 @@
-:host {
-    .dark-mode-btn {
-        display: flex;
-        justify-content: left;
-        align-items: center;
-        margin-bottom: 16px;
-    }
-}
