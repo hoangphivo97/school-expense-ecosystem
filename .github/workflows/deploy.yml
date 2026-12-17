@@ -7,12 +7,13 @@ on:
     paths-ignore:
       - 'CHANGELOG.md'
       - 'package.json'
-  # Allow manual rebuilds when only Dockerfile or package.json changes
+  # Allow manual frontend redeploys when needed (e.g., after updating secrets)
   workflow_dispatch:
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
+  # Required so nrwl/nx-set-shas can query previous successful runs of this workflow
+  actions: read
 
 jobs:
   build-and-deploy:
@@ -25,7 +26,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          token: ${{ secrets.ADMIN_RELEASE_TOKEN }}
 
       - name: Enable Corepack
         run: corepack enable
@@ -44,17 +44,6 @@ jobs:
 
       - name: Derive appropriate SHAs for affected commands
         uses: nrwl/nx-set-shas@v4
-
-      - name: Check whether backend is affected
-        id: backend
-        run: |
-          AFFECTED=$(yarn nx show projects --affected | tr -d '\r')
-          echo "Affected projects: $AFFECTED"
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || echo "$AFFECTED" | grep -qx "backend"; then
-            echo "affected=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "affected=false" >> "$GITHUB_OUTPUT"
-          fi
 
       - name: Deploy Affected Applications Only
         env:
