@@ -89,7 +89,6 @@ jobs:
             ${{ steps.image.outputs.name }}:latest
             ${{ steps.image.outputs.name }}:${{ github.sha }}
 
-      # Optional: uncomment after creating the Render Web Service and adding RENDER_DEPLOY_HOOK_URL secret
-      # - name: Trigger Render deploy hook
-      #   if: steps.backend.outputs.affected == 'true'
-      #   run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+      - name: Trigger Render deploy hook
+        if: steps.backend.outputs.affected == 'true'
+        run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
