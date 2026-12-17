@@ -1,0 +1,95 @@
+﻿name: Deploy Backend to GHCR
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'CHANGELOG.md'
+  # Allow manual rebuilds when only Dockerfile, .dockerignore, or unchanged paths need a push
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # Required so nrwl/nx-set-shas can query previous successful runs of this workflow
+  actions: read
+  packages: write
+
+jobs:
+  build-and-push-backend:
+    # Guard against null head_commit when triggered via workflow_dispatch
+    if: "github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip ci]')"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'yarn'
+
+      - name: Install Dependencies
+        run: yarn install --immutable
+
+      - name: Derive appropriate SHAs for affected commands
+        uses: nrwl/nx-set-shas@v4
+
+      - name: Check whether backend is affected
+        id: backend
+        run: |
+          AFFECTED=$(yarn nx show projects --affected | tr -d '\r')
+          echo "Affected projects: $AFFECTED"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || echo "$AFFECTED" | grep -qx "backend"; then
+            echo "affected=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "affected=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build NestJS backend
+        if: steps.backend.outputs.affected == 'true'
+        env:
+          NODE_OPTIONS: '--max-old-space-size=6144'
+        run: yarn nx build backend
+
+      - name: Inspect generated backend manifest
+        if: steps.backend.outputs.affected == 'true'
+        run: |
+          ls -la dist/backend
+          cat dist/backend/package.json
+
+      - name: Compute lowercase GHCR image name
+        if: steps.backend.outputs.affected == 'true'
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/school-expense-api" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        if: steps.backend.outputs.affected == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push backend Docker image
+        if: steps.backend.outputs.affected == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: |
+            ${{ steps.image.outputs.name }}:latest
+            ${{ steps.image.outputs.name }}:${{ github.sha }}
+
+      # Optional: uncomment after creating the Render Web Service and adding RENDER_DEPLOY_HOOK_URL secret
+      # - name: Trigger Render deploy hook
+      #   if: steps.backend.outputs.affected == 'true'
+      #   run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
