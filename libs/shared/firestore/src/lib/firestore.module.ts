@@ -35,11 +35,11 @@ import * as admin from 'firebase-admin';
           });
         }
         const firestore = admin.firestore();
-        firestore.settings({ ignoreUndefinedProperties: true})
+        firestore.settings({ ignoreUndefinedProperties: true })
         return firestore;
       },
     },
   ],
-  exports: ['FIRESTORE_INSTANCE'], 
+  exports: ['FIRESTORE_INSTANCE'],
 })
-export class FirestoreModule {}
+export class FirestoreModule { }
