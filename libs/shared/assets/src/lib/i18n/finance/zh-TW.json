@@ -112,7 +112,35 @@
       "exceedsRemaining": "扣減金額不可超過目前剩餘可用餘額。",
       "docNoMin": "核准文號長度至少需 3 個字元。",
       "reasonMin": "行政異動事由長度至少需 5 個字元。",
-      "deductionExceedsRemaining": "扣減金額不可超過目前未動支之剩餘額度（{{ max }} TWD）。"
+      "deductionExceedsRemaining": "扣減金額不可超過目前未動支之剩餘額度（{{ max }} TWD）。",
+      "loadLogsFailed": "無法載入預算稽核紀錄，請重試。",
+      "loadMoreLogsFailed": "無法載入更多紀錄。"
+    },
+    "audit": {
+      "title": "院系預算稽核明細",
+      "ledgerTitle": "異動紀錄",
+      "close": "關閉明細視窗",
+      "adjustDisabledInactive": "僅限「啟用中」的預算可進行調整。",
+      "loading": "正在載入異動紀錄...",
+      "emptyTitle": "尚無異動紀錄",
+      "emptySubtitle": "後續的手動預算調整與專案/活動動支紀錄將顯示於此。",
+      "loadMore": "載入更多紀錄",
+      "types": {
+        "INITIAL_ALLOCATION": "年度預算分配",
+        "TOP_UP": "追加預算",
+        "DEDUCTION": "追減預算 / 減列預算",
+        "PROJECT_ALLOCATION": "專案經費動支",
+        "PROJECT_REFUND_RECLAIM": "專案餘額繳回",
+        "EVENT_ALLOCATION": "活動經費動支",
+        "EVENT_REFUND_RECLAIM": "活動餘額/取消繳回",
+        "YEAR_END_LAPSE": "年度餘額繳庫"
+      },
+      "sources": {
+        "MANUAL_FINANCE_ACTION": "財務手動異動",
+        "PROJECT": "專案",
+        "EVENT": "活動",
+        "YEAR_END_CLOSING": "年度結帳"
+      }
     }
   }
 }

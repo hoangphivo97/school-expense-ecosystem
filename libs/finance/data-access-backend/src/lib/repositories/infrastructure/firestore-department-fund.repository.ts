@@ -192,10 +192,10 @@ export class FirestoreDepartmentFundRepository implements DepartmentFundReposito
   async findAuditLogs(
     query: GetBudgetAuditLogsQueryPayload
   ): Promise<PaginatedBudgetAuditLogs> {
-    const safeLimit = Math.min(
-      MAX_QUERY_LIMIT,
-      Math.max(1, query.limit ?? DEFAULT_AUDIT_LOG_LIMIT)
-    );
+    const rawLimit = Number(query.limit);
+    const safeLimit = Number.isFinite(rawLimit)
+      ? Math.min(MAX_QUERY_LIMIT, Math.max(1, Math.trunc(rawLimit)))
+      : DEFAULT_AUDIT_LOG_LIMIT;
 
     let firestoreQuery: admin.firestore.Query = this.auditLogCollection;
 
@@ -206,9 +206,11 @@ export class FirestoreDepartmentFundRepository implements DepartmentFundReposito
     }
 
     if (query.year !== undefined) {
-      firestoreQuery = firestoreQuery.where('year', '==', query.year);
+      const parsedYear = Number(query.year);
+      if (Number.isInteger(parsedYear)) {
+        firestoreQuery = firestoreQuery.where('year', '==', parsedYear);
+      }
     }
-
     if (query.type) {
       firestoreQuery = firestoreQuery.where('type', '==', query.type);
     }

@@ -112,7 +112,35 @@
       "exceedsRemaining": "Deduction amount cannot exceed the remaining available balance.",
       "docNoMin": "Reference document number must be at least 3 characters.",
       "reasonMin": "Administrative reason must be at least 5 characters.",
-      "deductionExceedsRemaining": "Deduction cannot exceed unallocated remaining balance ({{ max }} TWD)."
+      "deductionExceedsRemaining": "Deduction cannot exceed unallocated remaining balance ({{ max }} TWD).",
+      "loadLogsFailed": "Failed to load audit ledger. Please try again.",
+      "loadMoreLogsFailed": "Failed to load more entries."
+    },
+    "audit": {
+      "title": "Faculty Budget Audit Ledger",
+      "ledgerTitle": "Ledger History",
+      "close": "Close detail panel",
+      "adjustDisabledInactive": "Only ACTIVE funds can be adjusted.",
+      "loading": "Loading audit entries...",
+      "emptyTitle": "No ledger entries yet",
+      "emptySubtitle": "Budget mutations and automated earmarks will appear here.",
+      "loadMore": "Load more entries",
+      "types": {
+        "INITIAL_ALLOCATION": "Initial Annual Allocation",
+        "TOP_UP": "Budget Top-Up",
+        "DEDUCTION": "Budget Deduction",
+        "PROJECT_ALLOCATION": "Project Allocation",
+        "PROJECT_REFUND_RECLAIM": "Project Refund Reclaim",
+        "EVENT_ALLOCATION": "Event Allocation",
+        "EVENT_REFUND_RECLAIM": "Event Refund Reclaim",
+        "YEAR_END_LAPSE": "Year-End Lapse"
+      },
+      "sources": {
+        "MANUAL_FINANCE_ACTION": "Manual Finance Action",
+        "PROJECT": "Project",
+        "EVENT": "Event",
+        "YEAR_END_CLOSING": "Year-End Closing"
+      }
     }
   }
 }

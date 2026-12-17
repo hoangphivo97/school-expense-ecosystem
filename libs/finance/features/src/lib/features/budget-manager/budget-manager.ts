@@ -17,6 +17,8 @@ import {
 } from '@school-expense-ecosystem/shared/ui';
 import { InitializeFundDialogComponent, InitializeFundDialogData, InitializeFundDialogResult } from './components/initialize-fund-dialog/initialize-fund-dialog.component';
 import { AdjustFundDialogComponent, AdjustFundDialogData, FundAdjustmentMode } from './components/adjust-fund-dialog/adjust-fund-dialog.component';
+import { BudgetAuditDrawerComponent } from '@school-expense-ecosystem/finance/ui';
+import { MatSidenavModule } from '@angular/material/sidenav';
 
 export interface BudgetFilterState {
   year?: number | string;
@@ -37,6 +39,8 @@ export interface BudgetFilterState {
     FilterComponent,
     FooterComponent,
     LoadingDirective,
+    BudgetAuditDrawerComponent,
+    MatSidenavModule
   ],
   templateUrl: './budget-manager.html',
   styleUrl: './budget-manager.scss',
@@ -194,6 +198,19 @@ export class BudgetManager implements OnInit {
 
   openAuditDrawer(fund: DepartmentFundViewItem): void {
     this.budgetStore.openAuditLedger(fund);
-    // Will be wired to BudgetAuditDrawerComponent in the modal step
+  }
+
+  closeAuditDrawer(): void {
+    if (this.budgetStore.activeAuditFund()) {
+      this.budgetStore.closeAuditLedger();
+    }
+  }
+
+  onDrawerAdjustRequested(): void {
+    const activeFund = this.budgetStore.activeAuditFund();
+    if (!activeFund || activeFund.status !== 'ACTIVE' || !this.budgetStore.canMutateFunds()) {
+      return;
+    }
+    this.openAdjustDialog(activeFund);
   }
 }

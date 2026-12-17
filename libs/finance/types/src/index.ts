@@ -12,3 +12,4 @@ export * from './lib/payloads/department-fund.payload';
 export * from './lib/payloads/budget-audit.payload';
 
 export * from './lib/constants/budget-doc-rules.constant';
+export * from './lib/constants/budget-audit-meta.constant';

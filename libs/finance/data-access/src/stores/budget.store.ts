@@ -8,12 +8,17 @@ import {
 } from '@school-expense-ecosystem/finance/types';
 import { AuthSignalStore, MasterDataStore } from '@school-expense-ecosystem/shared/data-access';
 import { FacultyId, Role } from '@school-expense-ecosystem/shared/types';
-import { catchError, finalize, Observable, of, Subject, switchMap, tap } from 'rxjs';
+import { catchError, EMPTY, finalize, Observable, of, Subject, switchMap, tap } from 'rxjs';
 import { BudgetApiService } from '../services/budget-api.service';
 
 export interface DepartmentFundViewItem extends DepartmentFund {
   facultyName: string;
   utilizationRate: number;
+}
+
+interface AuditLogsFetchRequest {
+  fundId: string;
+  cursor?: string;
 }
 
 @Injectable({
@@ -25,6 +30,8 @@ export class BudgetStore {
   private readonly masterDataStore = inject(MasterDataStore);
 
   private readonly loadOverviewTrigger$ = new Subject<number>();
+  private readonly auditLogsTrigger$ = new Subject<AuditLogsFetchRequest | null>();
+  private auditRequestId = 0;
 
   // Core overview reactive state
   private readonly fundsSignal = signal<DepartmentFund[]>([]);
@@ -35,10 +42,12 @@ export class BudgetStore {
   private readonly errorMessageSignal = signal<string | null>(null);
 
   // Audit ledger drawer reactive state
-  private readonly activeAuditFundSignal = signal<DepartmentFundViewItem | null>(null);
+  private readonly activeAuditFundIdSignal = signal<string | null>(null);
   private readonly auditLogsSignal = signal<BudgetAuditLog[]>([]);
   private readonly auditNextCursorSignal = signal<string | null>(null);
   private readonly isLoadingLogsSignal = signal<boolean>(false);
+  private readonly isLoadingMoreLogsSignal = signal<boolean>(false);
+  private readonly auditErrorSignal = signal<string | null>(null);
 
   // Public readonly signals
   readonly selectedYear = this.selectedYearSignal.asReadonly();
@@ -47,10 +56,11 @@ export class BudgetStore {
   readonly isMutating = this.isMutatingSignal.asReadonly();
   readonly errorMessage = this.errorMessageSignal.asReadonly();
 
-  readonly activeAuditFund = this.activeAuditFundSignal.asReadonly();
   readonly auditLogs = this.auditLogsSignal.asReadonly();
   readonly auditNextCursor = this.auditNextCursorSignal.asReadonly();
   readonly isLoadingLogs = this.isLoadingLogsSignal.asReadonly();
+  readonly isLoadingMoreLogs = this.isLoadingMoreLogsSignal.asReadonly();
+  readonly auditError = this.auditErrorSignal.asReadonly();
 
   // RBAC & ReBAC UI capabilities
   readonly canMutateFunds = computed(
@@ -81,6 +91,29 @@ export class BudgetStore {
     }));
   });
 
+  // Derive active drawer fund from unfiltered funds so table filtering never closes an open drawer
+  readonly activeAuditFund = computed<DepartmentFundViewItem | null>(() => {
+    const fundId = this.activeAuditFundIdSignal();
+    if (!fundId) {
+      return null;
+    }
+
+    const fund = this.fundsSignal().find((item) => item.fundId === fundId);
+    if (!fund) {
+      return null;
+    }
+
+    const faculties = this.masterDataStore.faculties() ?? [];
+    const facultyName = faculties.find((f) => f.id === fund.facultyId)?.name ?? fund.facultyId;
+
+    return {
+      ...fund,
+      facultyName,
+      utilizationRate:
+        fund.totalBudget > 0 ? Math.round((fund.allocatedBudget / fund.totalBudget) * 100) : 0,
+    };
+  });
+
   // Aggregated summary KPIs across currently visible funds
   readonly summaryTotals = computed(() => {
     return this.viewFunds().reduce(
@@ -100,45 +133,6 @@ export class BudgetStore {
     return faculties.filter((faculty) => !existingIds.has(faculty.id));
   });
 
-  private createMockFundsForYear(year: number): DepartmentFund[] {
-    const now = new Date().toISOString();
-    return [
-      {
-        fundId: `${year}_${FacultyId.FIT}`,
-        facultyId: FacultyId.FIT,
-        year,
-        totalBudget: 1200000,
-        allocatedBudget: 780000,
-        remainingBudget: 420000,
-        status: 'ACTIVE' as DepartmentFund['status'],
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        fundId: `${year}_${FacultyId.FBE}`,
-        facultyId: FacultyId.FBE,
-        year,
-        totalBudget: 850000,
-        allocatedBudget: 850000,
-        remainingBudget: 0,
-        status: 'ACTIVE' as DepartmentFund['status'],
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        fundId: `${year}_${FacultyId.FIT}`,
-        facultyId: FacultyId.FIT,
-        year,
-        totalBudget: 600000,
-        allocatedBudget: 390000,
-        remainingBudget: 210000,
-        status: 'FROZEN' as DepartmentFund['status'],
-        createdAt: now,
-        updatedAt: now,
-      },
-    ];
-  }
-
   constructor() {
     this.loadOverviewTrigger$
       .pipe(
@@ -147,8 +141,7 @@ export class BudgetStore {
           this.errorMessageSignal.set(null);
         }),
         switchMap((year) =>
-          // TEMPORARY UI MOCK: Replace with `this.budgetApi.getAnnualOverview({ year })` after UI check
-          of(this.createMockFundsForYear(year)).pipe(
+          this.budgetApi.getAnnualOverview({ year }).pipe(
             catchError(() => {
               this.errorMessageSignal.set('finance.budgetManager.errors.loadFailed');
               return of<DepartmentFund[]>([]);
@@ -160,7 +153,64 @@ export class BudgetStore {
       )
       .subscribe((funds) => {
         this.fundsSignal.set(funds);
+
+        // Close drawer if the active fund no longer exists in the refreshed dataset
+        const activeId = this.activeAuditFundIdSignal();
+        if (activeId && !funds.some((item) => item.fundId === activeId)) {
+          this.closeAuditLedger();
+        }
       });
+
+    this.auditLogsTrigger$
+      .pipe(
+        switchMap((request) => {
+          const requestId = this.auditRequestId;
+
+          if (!request) {
+            this.isLoadingLogsSignal.set(false);
+            this.isLoadingMoreLogsSignal.set(false);
+            return EMPTY;
+          }
+
+          const isPaginating = Boolean(request.cursor);
+          this.auditErrorSignal.set(null);
+          this.isLoadingMoreLogsSignal.set(isPaginating);
+          this.isLoadingLogsSignal.set(!isPaginating);
+
+          return this.budgetApi
+            .getAuditLogs({ fundId: request.fundId, limit: 15, cursor: request.cursor })
+            .pipe(
+              tap((page) => {
+                if (requestId !== this.auditRequestId) {
+                  return;
+                }
+                this.auditLogsSignal.update((prev) =>
+                  isPaginating ? [...prev, ...page.items] : page.items
+                );
+                this.auditNextCursorSignal.set(page.nextCursor);
+              }),
+              catchError(() => {
+                if (requestId === this.auditRequestId) {
+                  this.auditErrorSignal.set(
+                    isPaginating
+                      ? 'finance.budgetManager.errors.loadMoreLogsFailed'
+                      : 'finance.budgetManager.errors.loadLogsFailed'
+                  );
+                  // Keep existing logs and cursor intact so the user can retry pagination
+                }
+                return EMPTY;
+              }),
+              finalize(() => {
+                if (requestId === this.auditRequestId) {
+                  this.isLoadingLogsSignal.set(false);
+                  this.isLoadingMoreLogsSignal.set(false);
+                }
+              })
+            );
+        }),
+        takeUntilDestroyed()
+      )
+      .subscribe();
   }
 
   loadOverview(year = this.selectedYearSignal()): void {
@@ -202,48 +252,61 @@ export class BudgetStore {
         this.fundsSignal.update((current) =>
           current.map((item) => (item.fundId === updated.fundId ? updated : item))
         );
+
+        // Refresh ledger page 1 if the drawer is open for this fund so the new entry appears immediately
+        if (this.activeAuditFundIdSignal() === updated.fundId) {
+          this.auditNextCursorSignal.set(null);
+          this.auditErrorSignal.set(null);
+          this.emitAuditFetch({ fundId: updated.fundId });
+        }
       }),
       finalize(() => this.isMutatingSignal.set(false))
     );
   }
 
   openAuditLedger(fund: DepartmentFundViewItem): void {
-    this.activeAuditFundSignal.set(fund);
+    this.activeAuditFundIdSignal.set(fund.fundId);
     this.auditLogsSignal.set([]);
     this.auditNextCursorSignal.set(null);
-    this.fetchAuditLogsPage(fund.fundId);
+    this.auditErrorSignal.set(null);
+    this.emitAuditFetch({ fundId: fund.fundId });
   }
 
   loadMoreAuditLogs(): void {
-    const activeFund = this.activeAuditFundSignal();
+    const activeFundId = this.activeAuditFundIdSignal();
     const cursor = this.auditNextCursorSignal();
-    if (!activeFund || !cursor || this.isLoadingLogsSignal()) {
+    if (!activeFundId || !cursor || this.isLoadingLogsSignal() || this.isLoadingMoreLogsSignal()) {
       return;
     }
 
-    this.fetchAuditLogsPage(activeFund.fundId, cursor);
+    this.emitAuditFetch({ fundId: activeFundId, cursor });
+  }
+
+  retryAuditLogs(): void {
+    const activeFundId = this.activeAuditFundIdSignal();
+    if (!activeFundId || this.isLoadingLogsSignal() || this.isLoadingMoreLogsSignal()) {
+      return;
+    }
+
+    const cursor = this.auditNextCursorSignal();
+    const isRetryingPagination = this.auditLogsSignal().length > 0 && Boolean(cursor);
+    this.auditErrorSignal.set(null);
+    this.emitAuditFetch({
+      fundId: activeFundId,
+      cursor: isRetryingPagination && cursor ? cursor : undefined,
+    });
   }
 
   closeAuditLedger(): void {
-    this.activeAuditFundSignal.set(null);
+    this.activeAuditFundIdSignal.set(null);
     this.auditLogsSignal.set([]);
     this.auditNextCursorSignal.set(null);
+    this.auditErrorSignal.set(null);
+    this.emitAuditFetch(null);
   }
 
-  private fetchAuditLogsPage(fundId: string, cursor?: string): void {
-    this.isLoadingLogsSignal.set(true);
-    this.budgetApi
-      .getAuditLogs({ fundId, limit: 15, cursor })
-      .pipe(
-        catchError(() => of({ items: [], nextCursor: null })),
-        finalize(() => this.isLoadingLogsSignal.set(false))
-      )
-      .subscribe((page) => {
-        if (this.activeAuditFundSignal()?.fundId !== fundId) {
-          return;
-        }
-        this.auditLogsSignal.update((prev) => (cursor ? [...prev, ...page.items] : page.items));
-        this.auditNextCursorSignal.set(page.nextCursor);
-      });
+  private emitAuditFetch(request: AuditLogsFetchRequest | null): void {
+    this.auditRequestId += 1;
+    this.auditLogsTrigger$.next(request);
   }
 }
