@@ -1,9 +1,14 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { AppCheck, getToken } from '@angular/fire/app-check';
+import { SKIP_APP_CHECK } from '@school-expense-ecosystem/shared/tokens';
 import { from, switchMap, catchError, of } from 'rxjs';
 
 export const appCheckInterceptor: HttpInterceptorFn = (req, next) => {
+  if (req.context.get(SKIP_APP_CHECK)) {
+    return next(req);
+  }
+
   let isGitHubApiRequest = false;
   try {
     const parsedUrl = new URL(req.url);

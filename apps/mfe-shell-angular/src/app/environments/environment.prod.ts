@@ -24,4 +24,5 @@ export const environment = {
   reactRemoteURL: 'https://expense-tracker-remote-react.firebaseapp.com/remoteEntry.js',
   recaptchaSiteKey: "6LfVCSotAAAAADbtB1Eq7U63KNXsModgHFuu74bl",
   productionUrl: "https://expense-tracker-web-app-7c1d1.web.app/",
+  enableServerWarmup: true
 };
