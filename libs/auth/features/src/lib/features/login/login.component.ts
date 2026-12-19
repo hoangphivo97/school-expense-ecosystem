@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '@school-expense-ecosystem/auth/data-access';
 import { LoginResponse } from '@school-expense-ecosystem/auth/types';
@@ -16,7 +16,7 @@ import { faArrowLeft } from '@fortawesome/free-solid-svg-icons/faArrowLeft';
 import { faArrowRight } from '@fortawesome/free-solid-svg-icons/faArrowRight';
 import { faShieldHalved } from '@fortawesome/free-solid-svg-icons/faShieldHalved';
 import { MatSelectModule } from '@angular/material/select';
-import { AuthSignalStore } from '@school-expense-ecosystem/shared/data-access';
+import { AuthSignalStore, ServerWarmupService } from '@school-expense-ecosystem/shared/data-access';
 import { DemoAccountArr } from '@school-expense-ecosystem/shared/constants';
 import { MatInputModule } from '@angular/material/input';
 import { email, form, FormField, required, submit } from '@angular/forms/signals';
@@ -53,11 +53,12 @@ export interface DemoAccountViewModel extends DemoAccount {
     { provide: TRANSLOCO_SCOPE, useValue: 'auth' },
   ],
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit{
   private readonly router = inject(Router);
   protected readonly authService = inject(AuthService);
   private readonly authStore = inject(AuthSignalStore);
   private readonly errorModalService = inject(ErrorModalService);
+  private readonly serverWarmup = inject(ServerWarmupService);
 
   readonly faGoogle = faGoogle;
   readonly faArrowLeft = faArrowLeft;
@@ -99,6 +100,10 @@ export class LoginComponent {
     email(s.email);
     required(s.password);
   });
+
+  ngOnInit(): void {
+      this.serverWarmup.warmUp();
+  }
 
   /** Toggles between institutional Google SSO and Evaluator Role Sandbox mode. */
   toggleAdminMode(status: boolean): void {

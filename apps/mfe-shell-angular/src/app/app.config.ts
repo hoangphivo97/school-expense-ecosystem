@@ -12,7 +12,7 @@ import { appCheckInterceptor, authInterceptor } from '@school-expense-ecosystem/
 import { MatDialogModule } from '@angular/material/dialog';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { environment } from './environments/environment';
-import { API_BASE_URL, HTTP_ERROR_DELEGATE } from '@school-expense-ecosystem/shared/tokens';
+import { API_BASE_URL, HTTP_ERROR_DELEGATE, provideServerWarmup } from '@school-expense-ecosystem/shared/tokens';
 import { ErrorModalService } from '@school-expense-ecosystem/shared/ui';
 import { DialogError } from '@school-expense-ecosystem/shared/types';
 import { provideAppCheck, initializeAppCheck, ReCaptchaV3Provider } from '@angular/fire/app-check';
@@ -25,6 +25,10 @@ import { AuthSignalStore } from '@school-expense-ecosystem/shared/data-access';
 export const appConfig: ApplicationConfig = {
   providers: [
     { provide: API_BASE_URL, useValue: environment.apiUrl },
+    provideServerWarmup({
+      enabled: environment.enableServerWarmup,
+      apiUrl: environment.apiUrl,
+    }),
     {
       provide: HTTP_ERROR_DELEGATE,
       useFactory: (errorModalService: ErrorModalService) => {

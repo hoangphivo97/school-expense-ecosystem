@@ -9,7 +9,7 @@ import { firstValueFrom } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { CompleteOnboardingPayload, LoginResponse, OnboardingResponse, RevertOnboardingResponse } from '@school-expense-ecosystem/auth/types';
-import { AuthSignalStore } from '@school-expense-ecosystem/shared/data-access';
+import { AuthSignalStore, ServerWarmupService } from '@school-expense-ecosystem/shared/data-access';
 import { API_BASE_URL } from '@school-expense-ecosystem/shared/tokens';
 import { GoogleAuthProvider } from 'firebase/auth';
 import { UserBase } from '@school-expense-ecosystem/shared/types';
@@ -23,6 +23,7 @@ export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
   private authStore = inject(AuthSignalStore)
+  private readonly serverWarmup = inject(ServerWarmupService);
 
   private apiUrl = `${this.baseUrl}/api/auth`;
 
@@ -52,9 +53,11 @@ export class AuthService {
       const result = await signInWithEmailAndPassword(this.auth, email, password);
       const token = await result.user.getIdToken();
 
-      return await firstValueFrom(
+      const res = await firstValueFrom(
         this.http.post<LoginResponse>(`${this.apiUrl}/login`, { uid: result.user.uid, token })
       );
+      this.serverWarmup.markReady();
+      return res;
     } finally {
       this.isLoggingInWithEmail.set(false);
     }
@@ -67,9 +70,11 @@ export class AuthService {
       const result = await signInWithPopup(this.auth, provider);
       const token = await result.user.getIdToken();
 
-      return await firstValueFrom(
+      const res = await firstValueFrom(
         this.http.post<unknown>(`${this.apiUrl}/google-login`, { uid: result.user.uid, token })
       );
+      this.serverWarmup.markReady();
+      return res;
     } finally {
       this.isLoggingInWithGoogle.set(false);
     }
@@ -145,6 +150,7 @@ export class AuthService {
         { uid: currentUser.uid, token: firebaseToken }
       )
     );
+    this.serverWarmup.markReady();
 
     const nestToken = res.token ?? res.accessToken ?? null;
     if (!nestToken) {
