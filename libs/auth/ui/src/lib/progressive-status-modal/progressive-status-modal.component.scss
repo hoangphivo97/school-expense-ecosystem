@@ -1,0 +1,164 @@
+@use '@angular/material' as mat;
+
+:host {
+  display: contents;
+}
+
+.status-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background-color: color-mix(in srgb, var(--text-primary) 32%, transparent);
+  backdrop-filter: blur(4px);
+  animation: statusBackdropIn 0.2s ease-out forwards;
+}
+
+.status-dialog {
+  width: 100%;
+  max-width: 400px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  box-shadow:
+    0 20px 36px -12px color-mix(in srgb, var(--text-primary) 18%, transparent),
+    0 6px 14px -6px color-mix(in srgb, var(--primary-color) 12%, transparent);
+  animation: statusCardIn 0.22s ease-out forwards;
+
+  @media (max-width: 480px) {
+    padding: 16px;
+  }
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+}
+
+.indicator-slot {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.status-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+
+  &.is-success {
+    color: var(--color-success);
+    background-color: color-mix(in srgb, var(--color-success) 12%, transparent);
+  }
+
+  &.is-timeout {
+    color: var(--color-warning);
+    background-color: color-mix(in srgb, var(--color-warning) 14%, transparent);
+  }
+}
+
+.message-slot {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.status-message {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--text-primary);
+  animation: statusTextFade 0.32s ease-out forwards;
+}
+
+.elapsed-text {
+  flex: 0 0 auto;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.status-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+}
+
+.retry-btn.mat-mdc-raised-button {
+  @include mat.button-overrides((
+    protected-container-color: var(--primary-color),
+    protected-label-text-color: var(--text-on-primary),
+    protected-container-shape: 8px,
+  ));
+
+  background-color: var(--primary-color);
+  color: var(--text-on-primary);
+  font-weight: 600;
+}
+
+.close-btn {
+  color: var(--text-secondary);
+}
+
+@keyframes statusBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes statusCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes statusTextFade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-backdrop,
+  .status-dialog,
+  .status-message {
+    animation: none;
+  }
+}

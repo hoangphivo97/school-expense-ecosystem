@@ -1,0 +1,63 @@
+@if (open()) {
+  <div
+    class="status-backdrop"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-busy]="status() === 'loading'"
+    (click)="onBackdropClick()"
+  >
+    <div class="status-dialog" (click)="$event.stopPropagation()">
+      <div class="status-row">
+        <div class="indicator-slot" aria-hidden="true">
+          @switch (status()) {
+            @case ('loading') {
+              <mat-spinner diameter="22"></mat-spinner>
+            }
+            @case ('success') {
+              <span class="status-badge is-success">
+                <mat-icon>check_circle</mat-icon>
+              </span>
+            }
+            @case ('timeout') {
+              <span class="status-badge is-timeout">
+                <mat-icon>schedule</mat-icon>
+              </span>
+            }
+          }
+        </div>
+
+        <div class="message-slot" aria-live="polite">
+          @for (msg of [message()]; track msg) {
+            <p class="status-message">{{ msg }}</p>
+          }
+        </div>
+
+        @if (elapsedText(); as elapsed) {
+          <span class="elapsed-text">{{ elapsed }}</span>
+        }
+      </div>
+
+      @if (status() === 'timeout') {
+        <div class="status-actions">
+          <button
+            type="button"
+            mat-raised-button
+            color="primary"
+            class="retry-btn"
+            (click)="retry.emit()"
+          >
+            {{ retryLabel() }}
+          </button>
+          <button
+            type="button"
+            mat-button
+            class="close-btn"
+            (click)="dismiss.emit()"
+          >
+            {{ closeLabel() }}
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+}

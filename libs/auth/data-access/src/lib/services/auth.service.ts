@@ -5,12 +5,12 @@ import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
 } from '@angular/fire/auth';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { CompleteOnboardingPayload, LoginResponse, OnboardingResponse, RevertOnboardingResponse } from '@school-expense-ecosystem/auth/types';
 import { AuthSignalStore, ServerWarmupService } from '@school-expense-ecosystem/shared/data-access';
-import { API_BASE_URL } from '@school-expense-ecosystem/shared/tokens';
+import { API_BASE_URL, SERVER_WARMUP_CONFIG } from '@school-expense-ecosystem/shared/tokens';
 import { GoogleAuthProvider } from 'firebase/auth';
 import { UserBase } from '@school-expense-ecosystem/shared/types';
 
@@ -24,6 +24,7 @@ export class AuthService {
   private router = inject(Router);
   private authStore = inject(AuthSignalStore)
   private readonly serverWarmup = inject(ServerWarmupService);
+  private readonly warmupConfig = inject(SERVER_WARMUP_CONFIG);
 
   private apiUrl = `${this.baseUrl}/api/auth`;
 
@@ -47,14 +48,28 @@ export class AuthService {
     });
   }
 
-  async signInWithUserAccount(email: string, password: string): Promise<LoginResponse> {
+  private postAuthWithTimeout<T>(endpoint: string, body: unknown): Promise<T> {
+    const req$ = this.http.post<T>(endpoint, body);
+    const stream$ = this.warmupConfig.enabled
+      ? req$.pipe(timeout(this.warmupConfig.timeoutMs))
+      : req$;
+    return firstValueFrom(stream$);
+  }
+
+  async signInWithUserAccount(
+    email: string,
+    password: string,
+    onBackendRequestStart?: () => void
+  ): Promise<LoginResponse> {
     this.isLoggingInWithEmail.set(true);
     try {
       const result = await signInWithEmailAndPassword(this.auth, email, password);
       const token = await result.user.getIdToken();
+      onBackendRequestStart?.();
 
-      const res = await firstValueFrom(
-        this.http.post<LoginResponse>(`${this.apiUrl}/login`, { uid: result.user.uid, token })
+      const res = await this.postAuthWithTimeout<LoginResponse>(
+        `${this.apiUrl}/login`,
+        { uid: result.user.uid, token }
       );
       this.serverWarmup.markReady();
       return res;
@@ -63,15 +78,17 @@ export class AuthService {
     }
   }
 
-  async signInWithGoogleAccount(): Promise<unknown> {
+  async signInWithGoogleAccount(onBackendRequestStart?: () => void): Promise<unknown> {
     this.isLoggingInWithGoogle.set(true);
     try {
       const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(this.auth, provider);
       const token = await result.user.getIdToken();
+      onBackendRequestStart?.();
 
-      const res = await firstValueFrom(
-        this.http.post<unknown>(`${this.apiUrl}/google-login`, { uid: result.user.uid, token })
+      const res = await this.postAuthWithTimeout<unknown>(
+        `${this.apiUrl}/google-login`,
+        { uid: result.user.uid, token }
       );
       this.serverWarmup.markReady();
       return res;
