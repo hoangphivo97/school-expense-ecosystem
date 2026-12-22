@@ -177,5 +177,23 @@
       "codeLabel": "活動邀請碼",
       "codePlaceholder": "例如：EVT-4512"
     }
+  },
+  "warmup": {
+    "title": "正在喚醒伺服器",
+    "description": "免費方案的後端會在閒置後進入休眠，首次啟動通常需要 30–60 秒，請勿關閉此分頁。",
+    "readyTitle": "伺服器已就緒",
+    "timeoutTitle": "連線逾時",
+    "timeoutDescription": "伺服器可能仍在啟動中，請稍後再試一次。",
+    "starting": "正在連線至伺服器...",
+    "waiting": "請稍候片刻...",
+    "almostThere": "即將準備完成...",
+    "takingLonger": "伺服器啟動時間比平常稍長...",
+    "signingIn": "正在驗證您的帳戶...",
+    "verifyingSession": "正在還原您的登入狀態...",
+    "ready": "一切就緒！",
+    "timeout": "伺服器回應時間過長，請稍後再試。",
+    "elapsed": "{{seconds}} 秒",
+    "retry": "重試",
+    "close": "關閉"
   }
 }

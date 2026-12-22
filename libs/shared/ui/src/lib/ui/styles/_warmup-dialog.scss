@@ -1,0 +1,20 @@
+.cdk-overlay-backdrop.warmup-status-backdrop {
+  background-color: color-mix(in srgb, var(--text-primary) 32%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+.warmup-status-dialog-panel {
+  box-sizing: border-box;
+  padding: 0 16px;
+
+  .mat-mdc-dialog-container,
+  .mat-mdc-dialog-surface,
+  .mdc-dialog__surface {
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    --mat-dialog-container-color: transparent;
+  }
+}

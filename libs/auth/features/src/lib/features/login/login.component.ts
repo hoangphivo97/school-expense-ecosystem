@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '@school-expense-ecosystem/auth/data-access';
 import { LoginResponse } from '@school-expense-ecosystem/auth/types';
@@ -21,17 +21,12 @@ import { DemoAccountArr } from '@school-expense-ecosystem/shared/constants';
 import { MatInputModule } from '@angular/material/input';
 import { email, form, FormField, required, submit } from '@angular/forms/signals';
 import { TRANSLOCO_SCOPE, TranslocoModule } from '@jsverse/transloco';
-import { LoginCaseStudyComponent, ProgressiveStatusState, ProgressiveStatusModalComponent } from '@school-expense-ecosystem/auth/ui';
-import { SERVER_WARMUP_CONFIG } from '@school-expense-ecosystem/shared/tokens';
+import { LoginCaseStudyComponent } from '@school-expense-ecosystem/auth/ui';
 import { TimeoutError } from 'rxjs';
 
 export interface DemoAccountViewModel extends DemoAccount {
   translationKey: string;
 }
-
-const WARMUP_MODAL_DELAY_MS = 700;
-const WARMUP_SUCCESS_HOLD_MS = 260;
-const STALE_READY_SIGNING_IN_MS = 3000;
 
 @Component({
   selector: 'lib-login',
@@ -52,7 +47,6 @@ const STALE_READY_SIGNING_IN_MS = 3000;
     FormErrorSignalPipe,
     TranslocoModule,
     LoginCaseStudyComponent,
-    ProgressiveStatusModalComponent
   ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
@@ -66,21 +60,6 @@ export class LoginComponent implements OnInit {
   private readonly authStore = inject(AuthSignalStore);
   private readonly errorModalService = inject(ErrorModalService);
   private readonly serverWarmup = inject(ServerWarmupService);
-  private readonly warmupConfig = inject(SERVER_WARMUP_CONFIG);
-  private readonly destroyRef = inject(DestroyRef);
-
-  readonly warmupModalOpen = signal<boolean>(false);
-  readonly warmupModalStatus = signal<ProgressiveStatusState>('loading');
-  private readonly loginStartedAt = signal<number | null>(null);
-  private readonly nowMs = signal<number>(Date.now());
-  private readonly readySinceMs = signal<number | null>(null);
-
-  private warmupDelayTimer: ReturnType<typeof setTimeout> | null = null;
-  private warmupTickInterval: ReturnType<typeof setInterval> | null = null;
-  private successCloseTimer: ReturnType<typeof setTimeout> | null = null;
-  private resolveSuccessHold: (() => void) | null = null;
-  private lastLoginTrigger: (() => void) | null = null;
-  private isDestroyed = false;
 
   readonly faGoogle = faGoogle;
   readonly faArrowLeft = faArrowLeft;
@@ -123,49 +102,8 @@ export class LoginComponent implements OnInit {
     required(s.password);
   });
 
-  readonly warmupElapsedSeconds = computed(() => {
-    const started = this.loginStartedAt();
-    if (started === null || this.warmupModalStatus() !== 'loading') {
-      return 0;
-    }
-    return Math.max(0, Math.floor((this.nowMs() - started) / 1000));
-  });
-
-  readonly warmupMessageKey = computed(() => {
-    const status = this.warmupModalStatus();
-    if (status === 'success') return 'auth.warmup.ready';
-    if (status === 'timeout') return 'auth.warmup.timeout';
-
-    const loginStartedAt = this.loginStartedAt();
-    if (this.serverWarmup.state() === 'ready') {
-      const readySince = this.readySinceMs();
-      const readyElapsedMs =
-        readySince !== null ? Math.max(0, this.nowMs() - readySince) : 0;
-      if (readyElapsedMs < STALE_READY_SIGNING_IN_MS) {
-        return 'auth.warmup.signingIn';
-      }
-    }
-
-    // Read ServerWarmupService.startedAt only while actively waking to ignore stale timestamps after degraded state
-    const warmupStart =
-      this.serverWarmup.state() === 'waking' ? this.serverWarmup.startedAt() : null;
-    const originMs = warmupStart ?? loginStartedAt ?? this.nowMs();
-    const ratio =
-      Math.max(0, this.nowMs() - originMs) /
-      Math.max(1, this.warmupConfig.estimatedWarmupMs);
-
-    if (ratio < 0.25) return 'auth.warmup.starting';
-    if (ratio < 0.6) return 'auth.warmup.waiting';
-    if (ratio < 1) return 'auth.warmup.almostThere';
-    return 'auth.warmup.takingLonger';
-  });
-
   ngOnInit(): void {
     this.serverWarmup.warmUp();
-    this.destroyRef.onDestroy(() => {
-      this.isDestroyed = true;
-      this.stopWarmupTimers();
-    });
   }
 
   /** Toggles between institutional Google SSO and Evaluator Role Sandbox mode. */
@@ -198,15 +136,14 @@ export class LoginComponent implements OnInit {
   /** Executes Google Workspace OAuth authentication flow. */
   async onGoogleLoginTriggered(): Promise<void> {
     if (this.authService.isSystemLoading()) return;
-    this.lastLoginTrigger = () => void this.onGoogleLoginTriggered();
 
     try {
-      const res = (await this.authService.signInWithGoogleAccount(() =>
-        this.startWarmupModalTracking()
-      )) as LoginResponse;
-      await this.handleLoginSuccess(res);
+      const res = (await this.authService.signInWithGoogleAccount(() => {
+        void this.onGoogleLoginTriggered();
+      })) as LoginResponse;
+      this.updateTokenAndReRoute(res.token, res.user);
     } catch (err: unknown) {
-      if (this.handleLoginError(err)) return;
+      if (err instanceof TimeoutError) return;
       console.warn('Google OAuth authentication flow intercepted:', err);
 
       if (this.isAuthRejection(err)) {
@@ -220,18 +157,19 @@ export class LoginComponent implements OnInit {
   /** Submits sandbox or administrative email/password credentials. */
   onAdminLoginSubmitted(): void {
     if (this.authService.isSystemLoading()) return;
-    this.lastLoginTrigger = () => this.onAdminLoginSubmitted();
 
     submit(this.adminLoginForm, async () => {
       const { email, password } = this.adminModel();
 
       try {
-        const res = await this.authService.signInWithUserAccount(email, password, () =>
-          this.startWarmupModalTracking()
+        const res = await this.authService.signInWithUserAccount(
+          email,
+          password,
+          () => this.onAdminLoginSubmitted()
         );
-        await this.handleLoginSuccess(res);
+        this.updateTokenAndReRoute(res.token, res.user);
       } catch (err: unknown) {
-        if (this.handleLoginError(err)) return;
+        if (err instanceof TimeoutError) return;
         console.warn('Admin credential authentication flow intercepted:', err);
 
         if (this.isAuthRejection(err)) {
@@ -241,110 +179,6 @@ export class LoginComponent implements OnInit {
         this.errorModalService.openErrorModal(err);
       }
     });
-  }
-
-  onWarmupRetry(): void {
-    this.closeWarmupModal();
-    if (this.serverWarmup.state() === 'degraded' || this.serverWarmup.state() === 'idle') {
-      this.serverWarmup.warmUp(true);
-    }
-    this.lastLoginTrigger?.();
-  }
-
-  closeWarmupModal(): void {
-    this.stopWarmupTimers();
-    this.warmupModalOpen.set(false);
-    this.warmupModalStatus.set('loading');
-    this.loginStartedAt.set(null);
-    this.readySinceMs.set(null);
-  }
-  private startWarmupModalTracking(): void {
-    if (!this.serverWarmup.isEnabled) {
-      return;
-    }
-
-    this.stopWarmupTimers();
-    const now = Date.now();
-    this.loginStartedAt.set(now);
-    this.nowMs.set(now);
-    this.readySinceMs.set(this.serverWarmup.state() === 'ready' ? now : null);
-    this.warmupModalStatus.set('loading');
-    this.warmupModalOpen.set(false);
-
-    this.warmupDelayTimer = setTimeout(() => {
-      this.warmupDelayTimer = null;
-      this.warmupModalOpen.set(true);
-    }, WARMUP_MODAL_DELAY_MS);
-
-    this.warmupTickInterval = setInterval(() => {
-      const currentNow = Date.now();
-      this.nowMs.set(currentNow);
-
-      if (this.serverWarmup.state() === 'ready') {
-        if (this.readySinceMs() === null) {
-          this.readySinceMs.set(currentNow);
-        }
-      } else {
-        this.readySinceMs.set(null);
-      }
-    }, 1000);
-  }
-
-  private async handleLoginSuccess(res: LoginResponse): Promise<void> {
-    this.stopWarmupTimers();
-
-    if (this.warmupModalOpen()) {
-      this.warmupModalStatus.set('success');
-      await this.waitForSuccessHold();
-      if (this.isDestroyed) return;
-      this.closeWarmupModal();
-    }
-
-    this.updateTokenAndReRoute(res.token, res.user);
-  }
-
-  private handleLoginError(err: unknown): boolean {
-    this.stopWarmupTimers();
-
-    if (err instanceof TimeoutError) {
-      this.warmupModalOpen.set(true);
-      this.warmupModalStatus.set('timeout');
-      return true;
-    }
-
-    this.closeWarmupModal();
-    return false;
-  }
-
-  private waitForSuccessHold(): Promise<void> {
-    return new Promise((resolve) => {
-      this.resolveSuccessHold = resolve;
-      this.successCloseTimer = setTimeout(() => {
-        this.successCloseTimer = null;
-        this.resolveSuccessHold = null;
-        resolve();
-      }, WARMUP_SUCCESS_HOLD_MS);
-    });
-  }
-
-  private stopWarmupTimers(): void {
-    if (this.warmupDelayTimer !== null) {
-      clearTimeout(this.warmupDelayTimer);
-      this.warmupDelayTimer = null;
-    }
-    if (this.warmupTickInterval !== null) {
-      clearInterval(this.warmupTickInterval);
-      this.warmupTickInterval = null;
-    }
-    if (this.successCloseTimer !== null) {
-      clearTimeout(this.successCloseTimer);
-      this.successCloseTimer = null;
-    }
-    if (this.resolveSuccessHold) {
-      const resolve = this.resolveSuccessHold;
-      this.resolveSuccessHold = null;
-      resolve();
-    }
   }
 
   private isAuthRejection(err: unknown): boolean {

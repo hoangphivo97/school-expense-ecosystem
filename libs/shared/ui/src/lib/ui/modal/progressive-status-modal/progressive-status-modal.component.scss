@@ -1,23 +1,11 @@
 @use '@angular/material' as mat;
 
 :host {
-  display: contents;
-}
-
-.status-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background-color: color-mix(in srgb, var(--text-primary) 32%, transparent);
-  backdrop-filter: blur(4px);
-  animation: statusBackdropIn 0.2s ease-out forwards;
+  display: block;
 }
 
 .status-dialog {
+  box-sizing: border-box;
   width: 100%;
   max-width: 400px;
   padding: 18px 20px;
@@ -159,15 +147,6 @@
   color: var(--text-secondary);
 }
 
-@keyframes statusBackdropIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 @keyframes statusCardIn {
   from {
     opacity: 0;
@@ -180,7 +159,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .status-backdrop,
   .status-dialog {
     animation: none;
   }

@@ -17,6 +17,7 @@ import {
   switchMap,
   take,
   throwError,
+  TimeoutError,
 } from 'rxjs';
 import { AuthService } from '@school-expense-ecosystem/auth/data-access';
 import { AuthSignalStore } from '@school-expense-ecosystem/shared/data-access';
@@ -95,6 +96,13 @@ export const authInterceptor: HttpInterceptorFn = (
     })
   );
 };
+
+function isTransientRefreshFailure(err: unknown): boolean {
+  return (
+    err instanceof TimeoutError ||
+    (err instanceof HttpErrorResponse && (err.status === 0 || err.status >= 500))
+  );
+}
 
 function handle403Error(
   err: HttpErrorResponse,
@@ -240,10 +248,18 @@ function handle401Error(
   isRefreshing = true;
   refreshTokenState$.next({ status: 'refreshing' });
 
-  return from(auth.restoreOrRefreshSession()).pipe(
-    catchError((refreshErr) => {
+  return from(
+    auth.restoreOrRefreshSession({
+      onRetry: () => window.location.reload(),
+    })
+  ).pipe(
+    catchError((refreshErr: unknown) => {
       isRefreshing = false;
       refreshTokenState$.next({ status: 'failed', error: refreshErr });
+      // Keep Firebase session intact on cold-start timeouts or transient backend errors
+      if (isTransientRefreshFailure(refreshErr)) {
+        return throwError(() => refreshErr);
+      }
       return handleSessionExpired(
         refreshErr,
         isOnboardingRequest,

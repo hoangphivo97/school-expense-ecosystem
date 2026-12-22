@@ -14,35 +14,6 @@
   </main>
 </div>
 
-<lib-progressive-status-modal
-  [open]="warmupModalOpen()"
-  [status]="warmupModalStatus()"
-  [title]="
-    warmupModalStatus() === 'success'
-      ? ('auth.warmup.readyTitle' | transloco)
-      : warmupModalStatus() === 'timeout'
-        ? ('auth.warmup.timeoutTitle' | transloco)
-        : ('auth.warmup.title' | transloco)
-  "
-  [description]="
-    warmupModalStatus() === 'success'
-      ? null
-      : warmupModalStatus() === 'timeout'
-        ? ('auth.warmup.timeoutDescription' | transloco)
-        : ('auth.warmup.description' | transloco)
-  "
-  [message]="warmupMessageKey() | transloco"
-  [elapsedText]="
-    warmupElapsedSeconds() >= 3 && warmupModalStatus() === 'loading'
-      ? ('auth.warmup.elapsed' | transloco: { seconds: warmupElapsedSeconds() })
-      : null
-  "
-  [retryLabel]="'auth.warmup.retry' | transloco"
-  [closeLabel]="'auth.warmup.close' | transloco"
-  (retry)="onWarmupRetry()"
-  (dismiss)="closeWarmupModal()"
-/>
-
 <!-- Template 1: Institutional Google SSO entry -->
 <ng-template #googleAuthTpl>
   <mat-card-header class="header-center">
