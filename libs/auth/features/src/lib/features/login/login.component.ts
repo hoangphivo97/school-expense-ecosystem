@@ -21,7 +21,7 @@ import { DemoAccountArr } from '@school-expense-ecosystem/shared/constants';
 import { MatInputModule } from '@angular/material/input';
 import { email, form, FormField, required, submit } from '@angular/forms/signals';
 import { TRANSLOCO_SCOPE, TranslocoModule } from '@jsverse/transloco';
-import { LoginCaseStudyComponent, ProgressiveStatusState } from '@school-expense-ecosystem/auth/ui';
+import { LoginCaseStudyComponent, ProgressiveStatusState, ProgressiveStatusModalComponent } from '@school-expense-ecosystem/auth/ui';
 import { SERVER_WARMUP_CONFIG } from '@school-expense-ecosystem/shared/tokens';
 import { TimeoutError } from 'rxjs';
 
@@ -31,6 +31,7 @@ export interface DemoAccountViewModel extends DemoAccount {
 
 const WARMUP_MODAL_DELAY_MS = 700;
 const WARMUP_SUCCESS_HOLD_MS = 260;
+const STALE_READY_SIGNING_IN_MS = 3000;
 
 @Component({
   selector: 'lib-login',
@@ -51,6 +52,7 @@ const WARMUP_SUCCESS_HOLD_MS = 260;
     FormErrorSignalPipe,
     TranslocoModule,
     LoginCaseStudyComponent,
+    ProgressiveStatusModalComponent
   ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
@@ -71,6 +73,7 @@ export class LoginComponent implements OnInit {
   readonly warmupModalStatus = signal<ProgressiveStatusState>('loading');
   private readonly loginStartedAt = signal<number | null>(null);
   private readonly nowMs = signal<number>(Date.now());
+  private readonly readySinceMs = signal<number | null>(null);
 
   private warmupDelayTimer: ReturnType<typeof setTimeout> | null = null;
   private warmupTickInterval: ReturnType<typeof setInterval> | null = null;
@@ -132,13 +135,24 @@ export class LoginComponent implements OnInit {
     const status = this.warmupModalStatus();
     if (status === 'success') return 'auth.warmup.ready';
     if (status === 'timeout') return 'auth.warmup.timeout';
-    if (this.serverWarmup.state() === 'ready') return 'auth.warmup.signingIn';
+
+    const loginStartedAt = this.loginStartedAt();
+    if (this.serverWarmup.state() === 'ready') {
+      const readySince = this.readySinceMs();
+      const readyElapsedMs =
+        readySince !== null ? Math.max(0, this.nowMs() - readySince) : 0;
+      if (readyElapsedMs < STALE_READY_SIGNING_IN_MS) {
+        return 'auth.warmup.signingIn';
+      }
+    }
 
     // Read ServerWarmupService.startedAt only while actively waking to ignore stale timestamps after degraded state
     const warmupStart =
       this.serverWarmup.state() === 'waking' ? this.serverWarmup.startedAt() : null;
-    const originMs = warmupStart ?? this.loginStartedAt() ?? this.nowMs();
-    const ratio = Math.max(0, this.nowMs() - originMs) / Math.max(1, this.warmupConfig.estimatedWarmupMs);
+    const originMs = warmupStart ?? loginStartedAt ?? this.nowMs();
+    const ratio =
+      Math.max(0, this.nowMs() - originMs) /
+      Math.max(1, this.warmupConfig.estimatedWarmupMs);
 
     if (ratio < 0.25) return 'auth.warmup.starting';
     if (ratio < 0.6) return 'auth.warmup.waiting';
@@ -194,7 +208,12 @@ export class LoginComponent implements OnInit {
     } catch (err: unknown) {
       if (this.handleLoginError(err)) return;
       console.warn('Google OAuth authentication flow intercepted:', err);
-      // ... existing 401/403 & errorModalService handling
+
+      if (this.isAuthRejection(err)) {
+        return;
+      }
+
+      this.errorModalService.openErrorModal(err);
     }
   }
 
@@ -214,7 +233,12 @@ export class LoginComponent implements OnInit {
       } catch (err: unknown) {
         if (this.handleLoginError(err)) return;
         console.warn('Admin credential authentication flow intercepted:', err);
-        // ... existing 401/403 & errorModalService handling
+
+        if (this.isAuthRejection(err)) {
+          return;
+        }
+
+        this.errorModalService.openErrorModal(err);
       }
     });
   }
@@ -232,8 +256,8 @@ export class LoginComponent implements OnInit {
     this.warmupModalOpen.set(false);
     this.warmupModalStatus.set('loading');
     this.loginStartedAt.set(null);
+    this.readySinceMs.set(null);
   }
-
   private startWarmupModalTracking(): void {
     if (!this.serverWarmup.isEnabled) {
       return;
@@ -243,6 +267,7 @@ export class LoginComponent implements OnInit {
     const now = Date.now();
     this.loginStartedAt.set(now);
     this.nowMs.set(now);
+    this.readySinceMs.set(this.serverWarmup.state() === 'ready' ? now : null);
     this.warmupModalStatus.set('loading');
     this.warmupModalOpen.set(false);
 
@@ -252,7 +277,16 @@ export class LoginComponent implements OnInit {
     }, WARMUP_MODAL_DELAY_MS);
 
     this.warmupTickInterval = setInterval(() => {
-      this.nowMs.set(Date.now());
+      const currentNow = Date.now();
+      this.nowMs.set(currentNow);
+
+      if (this.serverWarmup.state() === 'ready') {
+        if (this.readySinceMs() === null) {
+          this.readySinceMs.set(currentNow);
+        }
+      } else {
+        this.readySinceMs.set(null);
+      }
     }, 1000);
   }
 
@@ -312,6 +346,15 @@ export class LoginComponent implements OnInit {
       resolve();
     }
   }
+
+  private isAuthRejection(err: unknown): boolean {
+    if (typeof err !== 'object' || err === null || !('status' in err)) {
+      return false;
+    }
+    const status = (err as { status?: unknown }).status;
+    return status === 401 || status === 403;
+  }
+
   /** Persists session state and routes users according to their account lifecycle status. */
   updateTokenAndReRoute(token: string, user: UserBase): void {
     this.authStore.updateAuthState(token, user);

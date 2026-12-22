@@ -4,7 +4,7 @@
     role="dialog"
     aria-modal="true"
     [attr.aria-busy]="status() === 'loading'"
-    (click)="onBackdropClick()"
+    (click)="dismissIfAllowed()"
   >
     <div class="status-dialog" (click)="$event.stopPropagation()">
       <div class="status-row">
@@ -26,16 +26,26 @@
           }
         </div>
 
-        <div class="message-slot" aria-live="polite">
-          @for (msg of [message()]; track msg) {
-            <p class="status-message">{{ msg }}</p>
+        <div class="status-content">
+          @if (title(); as heading) {
+            <h3 class="status-title">{{ heading }}</h3>
           }
+
+          <div class="message-slot" aria-live="polite">
+            <p class="status-message" [class.is-fading]="isFading()">
+              {{ displayedMessage() }}
+            </p>
+          </div>
         </div>
 
         @if (elapsedText(); as elapsed) {
           <span class="elapsed-text">{{ elapsed }}</span>
         }
       </div>
+
+      @if (description(); as contextText) {
+        <p class="status-description">{{ contextText }}</p>
+      }
 
       @if (status() === 'timeout') {
         <div class="status-actions">

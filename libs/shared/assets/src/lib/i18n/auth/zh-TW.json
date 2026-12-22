@@ -162,5 +162,22 @@
     "sessionSecurity": "記憶體內存 accessToken（不寫入 localStorage）+ 無感更新 refreshToken",
     "sessionSecurityTooltip": "短期 accessToken 僅保存於 AuthSignalStore 記憶體中以避免本地儲存外洩風險，頁面重新整理時透過 refreshToken 自動續期維持登入狀態。",
     "orSandbox": "或使用評估者角色沙盒測試"
+  },
+  "warmup": {
+    "title": "正在喚醒伺服器",
+    "description": "免費方案的後端會在閒置後進入休眠，首次啟動通常需要 30–60 秒，請勿關閉此分頁。",
+    "readyTitle": "伺服器已就緒",
+    "timeoutTitle": "連線逾時",
+    "timeoutDescription": "伺服器可能仍在啟動中，請稍後再試一次。",
+    "starting": "正在連線至伺服器...",
+    "waiting": "請稍候片刻...",
+    "almostThere": "即將準備完成...",
+    "takingLonger": "伺服器啟動時間比平常稍長...",
+    "signingIn": "正在驗證您的帳戶...",
+    "ready": "一切就緒！",
+    "timeout": "伺服器回應時間過長，請稍後再試。",
+    "elapsed": "{{seconds}} 秒",
+    "retry": "重試",
+    "close": "關閉"
   }
 }

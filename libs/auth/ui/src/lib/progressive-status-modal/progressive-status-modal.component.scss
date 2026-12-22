@@ -37,7 +37,7 @@
 
 .status-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   min-height: 28px;
 }
@@ -76,25 +76,60 @@
   }
 }
 
-.message-slot {
+.status-content {
   flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.status-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.message-slot {
+  min-width: 0;
+  min-height: calc(0.875rem * 1.45);
 }
 
 .status-message {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.45;
-  color: var(--text-primary);
-  animation: statusTextFade 0.32s ease-out forwards;
+  color: var(--text-secondary);
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+
+  &.is-fading {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
 }
 
 .elapsed-text {
   flex: 0 0 auto;
+  align-self: flex-start;
+  padding-top: 2px;
   font-size: 0.78rem;
   font-weight: 600;
+  line-height: 1.35;
   font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.status-description {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.8rem;
+  line-height: 1.45;
   color: var(--text-secondary);
 }
 
@@ -144,21 +179,13 @@
   }
 }
 
-@keyframes statusTextFade {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .status-backdrop,
-  .status-dialog,
-  .status-message {
+  .status-dialog {
     animation: none;
+  }
+
+  .status-message {
+    transition: none;
   }
 }
