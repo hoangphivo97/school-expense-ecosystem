@@ -9,7 +9,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { CompleteOnboardingPayload, LoginResponse, OnboardingResponse, RevertOnboardingResponse } from '@school-expense-ecosystem/auth/types';
-import { AuthSignalStore, ServerWarmupService } from '@school-expense-ecosystem/shared/data-access';
+import { AuthSignalStore, ServerWarmupService, WarmupModalState } from '@school-expense-ecosystem/shared/data-access';
 import { API_BASE_URL, SERVER_WARMUP_CONFIG } from '@school-expense-ecosystem/shared/tokens';
 import { GoogleAuthProvider } from 'firebase/auth';
 import { UserBase } from '@school-expense-ecosystem/shared/types';
@@ -24,6 +24,7 @@ export class AuthService {
   private router = inject(Router);
   private authStore = inject(AuthSignalStore);
   private readonly serverWarmup = inject(ServerWarmupService);
+  private readonly warmupModalState = inject(WarmupModalState);
   private readonly warmupConfig = inject(SERVER_WARMUP_CONFIG);
 
   private apiUrl = `${this.baseUrl}/api/auth`;
@@ -66,7 +67,7 @@ export class AuthService {
       const result = await signInWithEmailAndPassword(this.auth, email, password);
       const token = await result.user.getIdToken();
 
-      return await this.serverWarmup.runWithWarmup(
+      return await this.warmupModalState.runWithWarmup(
         async () => {
           const res = await this.postAuthWithTimeout<LoginResponse>(
             `${this.apiUrl}/login`,
@@ -89,7 +90,7 @@ export class AuthService {
       const result = await signInWithPopup(this.auth, provider);
       const token = await result.user.getIdToken();
 
-      return await this.serverWarmup.runWithWarmup(
+      return await this.warmupModalState.runWithWarmup(
         async () => {
           const res = await this.postAuthWithTimeout<unknown>(
             `${this.apiUrl}/google-login`,
@@ -171,7 +172,7 @@ export class AuthService {
       ? `${this.apiUrl}/google-login`
       : `${this.apiUrl}/login`;
 
-    const res = await this.serverWarmup.runWithWarmup(
+    const res = await this.warmupModalState.runWithWarmup(
       async () => {
         const response = await this.postAuthWithTimeout<{
           token?: string;
