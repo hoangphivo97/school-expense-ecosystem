@@ -64,42 +64,8 @@ function configureNestApp(app: NestExpressApplication): void {
   registerHealthProbe(app);
 }
 
-function registerLocalColdStartDelay(app: {
-  use: (
-    handler: (
-      req: { method: string; path: string },
-      res: unknown,
-      next: () => void
-    ) => void
-  ) => void;
-}): void {
-  if (process.env['NODE_ENV'] === 'production') {
-    return;
-  }
-
-  const delayMs = Number(30000);
-  if (!Number.isFinite(delayMs) || delayMs <= 0) {
-    return;
-  }
-
-  const targetPaths = new Set([
-    '/api/health',
-    '/api/auth/login',
-    '/api/auth/google-login',
-  ]);
-
-  app.use((req, _res, next) => {
-    if (req.method !== 'OPTIONS' && targetPaths.has(req.path)) {
-      setTimeout(next, delayMs);
-      return;
-    }
-    next();
-  });
-}
-
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  registerLocalColdStartDelay(app);
   configureNestApp(app);
 
   // Render injects PORT dynamically; bind 0.0.0.0 to accept external container traffic
