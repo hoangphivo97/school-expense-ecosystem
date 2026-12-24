@@ -1,0 +1,63 @@
+<div class="status-dialog" [attr.aria-busy]="data.status() === 'loading'">
+  <div class="status-row">
+    <div class="indicator-slot" aria-hidden="true">
+      @switch (data.status()) {
+        @case ('loading') {
+          <mat-spinner diameter="22"></mat-spinner>
+        }
+        @case ('success') {
+          <span class="status-badge is-success">
+            <mat-icon>check_circle</mat-icon>
+          </span>
+        }
+        @case ('timeout') {
+          <span class="status-badge is-timeout">
+            <mat-icon>schedule</mat-icon>
+          </span>
+        }
+      }
+    </div>
+
+    <div class="status-content">
+      @if (data.title(); as heading) {
+        <h3 class="status-title">{{ heading }}</h3>
+      }
+
+      <div class="message-slot" aria-live="polite">
+        <p class="status-message" [class.is-fading]="isFading()">
+          {{ displayedMessage() }}
+        </p>
+      </div>
+    </div>
+
+    @if (data.elapsedText(); as elapsed) {
+      <span class="elapsed-text">{{ elapsed }}</span>
+    }
+  </div>
+
+  @if (data.description(); as contextText) {
+    <p class="status-description">{{ contextText }}</p>
+  }
+
+  @if (data.status() === 'timeout') {
+    <div class="status-actions">
+      <button
+        type="button"
+        mat-raised-button
+        color="primary"
+        class="retry-btn"
+        (click)="data.onRetry()"
+      >
+        {{ data.retryLabel() }}
+      </button>
+      <button
+        type="button"
+        mat-button
+        class="close-btn"
+        (click)="data.onClose()"
+      >
+        {{ data.closeLabel() }}
+      </button>
+    </div>
+  }
+</div>

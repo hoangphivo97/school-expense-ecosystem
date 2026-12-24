@@ -22,6 +22,7 @@ import { MatInputModule } from '@angular/material/input';
 import { email, form, FormField, required, submit } from '@angular/forms/signals';
 import { TRANSLOCO_SCOPE, TranslocoModule } from '@jsverse/transloco';
 import { LoginCaseStudyComponent } from '@school-expense-ecosystem/auth/ui';
+import { TimeoutError } from 'rxjs';
 
 export interface DemoAccountViewModel extends DemoAccount {
   translationKey: string;
@@ -53,7 +54,7 @@ export interface DemoAccountViewModel extends DemoAccount {
     { provide: TRANSLOCO_SCOPE, useValue: 'auth' },
   ],
 })
-export class LoginComponent implements OnInit{
+export class LoginComponent implements OnInit {
   private readonly router = inject(Router);
   protected readonly authService = inject(AuthService);
   private readonly authStore = inject(AuthSignalStore);
@@ -102,7 +103,7 @@ export class LoginComponent implements OnInit{
   });
 
   ngOnInit(): void {
-      this.serverWarmup.warmUp();
+    this.serverWarmup.warmUp();
   }
 
   /** Toggles between institutional Google SSO and Evaluator Role Sandbox mode. */
@@ -137,18 +138,17 @@ export class LoginComponent implements OnInit{
     if (this.authService.isSystemLoading()) return;
 
     try {
-      const res = (await this.authService.signInWithGoogleAccount()) as LoginResponse;
+      const res = (await this.authService.signInWithGoogleAccount(() => {
+        void this.onGoogleLoginTriggered();
+      })) as LoginResponse;
       this.updateTokenAndReRoute(res.token, res.user);
     } catch (err: unknown) {
+      if (err instanceof TimeoutError) return;
       console.warn('Google OAuth authentication flow intercepted:', err);
 
-      const httpErr = err as { status?: number; error?: { errorCode?: string } } | null;
-
-      if (httpErr?.status === 403 && httpErr.error?.errorCode === 'AUTH_ACCOUNT_RESTRICTED') {
+      if (this.isAuthRejection(err)) {
         return;
       }
-
-      if (httpErr?.status === 401 || httpErr?.status === 403) return;
 
       this.errorModalService.openErrorModal(err);
     }
@@ -162,15 +162,31 @@ export class LoginComponent implements OnInit{
       const { email, password } = this.adminModel();
 
       try {
-        const res = await this.authService.signInWithUserAccount(email, password);
+        const res = await this.authService.signInWithUserAccount(
+          email,
+          password,
+          () => this.onAdminLoginSubmitted()
+        );
         this.updateTokenAndReRoute(res.token, res.user);
       } catch (err: unknown) {
+        if (err instanceof TimeoutError) return;
         console.warn('Admin credential authentication flow intercepted:', err);
-        const httpErr = err as { status?: number } | null;
-        if (httpErr?.status === 401 || httpErr?.status === 403) return;
+
+        if (this.isAuthRejection(err)) {
+          return;
+        }
+
         this.errorModalService.openErrorModal(err);
       }
     });
+  }
+
+  private isAuthRejection(err: unknown): boolean {
+    if (typeof err !== 'object' || err === null || !('status' in err)) {
+      return false;
+    }
+    const status = (err as { status?: unknown }).status;
+    return status === 401 || status === 403;
   }
 
   /** Persists session state and routes users according to their account lifecycle status. */

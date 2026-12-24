@@ -5,12 +5,12 @@ import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
 } from '@angular/fire/auth';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { CompleteOnboardingPayload, LoginResponse, OnboardingResponse, RevertOnboardingResponse } from '@school-expense-ecosystem/auth/types';
-import { AuthSignalStore, ServerWarmupService } from '@school-expense-ecosystem/shared/data-access';
-import { API_BASE_URL } from '@school-expense-ecosystem/shared/tokens';
+import { AuthSignalStore, ServerWarmupService, WarmupModalState } from '@school-expense-ecosystem/shared/data-access';
+import { API_BASE_URL, SERVER_WARMUP_CONFIG } from '@school-expense-ecosystem/shared/tokens';
 import { GoogleAuthProvider } from 'firebase/auth';
 import { UserBase } from '@school-expense-ecosystem/shared/types';
 
@@ -22,8 +22,10 @@ export class AuthService {
   private readonly baseUrl = inject(API_BASE_URL);
   private http = inject(HttpClient);
   private router = inject(Router);
-  private authStore = inject(AuthSignalStore)
+  private authStore = inject(AuthSignalStore);
   private readonly serverWarmup = inject(ServerWarmupService);
+  private readonly warmupModalState = inject(WarmupModalState);
+  private readonly warmupConfig = inject(SERVER_WARMUP_CONFIG);
 
   private apiUrl = `${this.baseUrl}/api/auth`;
 
@@ -47,34 +49,58 @@ export class AuthService {
     });
   }
 
-  async signInWithUserAccount(email: string, password: string): Promise<LoginResponse> {
+  private postAuthWithTimeout<T>(endpoint: string, body: unknown): Promise<T> {
+    const req$ = this.http.post<T>(endpoint, body);
+    const stream$ = this.warmupConfig.enabled
+      ? req$.pipe(timeout(this.warmupConfig.timeoutMs))
+      : req$;
+    return firstValueFrom(stream$);
+  }
+
+  async signInWithUserAccount(
+    email: string,
+    password: string,
+    onRetry?: () => void
+  ): Promise<LoginResponse> {
     this.isLoggingInWithEmail.set(true);
     try {
       const result = await signInWithEmailAndPassword(this.auth, email, password);
       const token = await result.user.getIdToken();
 
-      const res = await firstValueFrom(
-        this.http.post<LoginResponse>(`${this.apiUrl}/login`, { uid: result.user.uid, token })
+      return await this.warmupModalState.runWithWarmup(
+        async () => {
+          const res = await this.postAuthWithTimeout<LoginResponse>(
+            `${this.apiUrl}/login`,
+            { uid: result.user.uid, token }
+          );
+          this.serverWarmup.markReady();
+          return res;
+        },
+        { variant: 'login', onRetry }
       );
-      this.serverWarmup.markReady();
-      return res;
     } finally {
       this.isLoggingInWithEmail.set(false);
     }
   }
 
-  async signInWithGoogleAccount(): Promise<unknown> {
+  async signInWithGoogleAccount(onRetry?: () => void): Promise<unknown> {
     this.isLoggingInWithGoogle.set(true);
     try {
       const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(this.auth, provider);
       const token = await result.user.getIdToken();
 
-      const res = await firstValueFrom(
-        this.http.post<unknown>(`${this.apiUrl}/google-login`, { uid: result.user.uid, token })
+      return await this.warmupModalState.runWithWarmup(
+        async () => {
+          const res = await this.postAuthWithTimeout<unknown>(
+            `${this.apiUrl}/google-login`,
+            { uid: result.user.uid, token }
+          );
+          this.serverWarmup.markReady();
+          return res;
+        },
+        { variant: 'login', onRetry }
       );
-      this.serverWarmup.markReady();
-      return res;
     } finally {
       this.isLoggingInWithGoogle.set(false);
     }
@@ -127,7 +153,9 @@ export class AuthService {
     return user ? user.getIdToken(forceRefresh) : '';
   }
 
-  async restoreOrRefreshSession(): Promise<string | null> {
+  async restoreOrRefreshSession(options?: {
+    onRetry?: () => void;
+  }): Promise<string | null> {
     await this.auth.authStateReady();
     const currentUser = this.auth.currentUser;
 
@@ -144,13 +172,18 @@ export class AuthService {
       ? `${this.apiUrl}/google-login`
       : `${this.apiUrl}/login`;
 
-    const res = await firstValueFrom(
-      this.http.post<{ token?: string; accessToken?: string; user?: UserBase }>(
-        endpoint,
-        { uid: currentUser.uid, token: firebaseToken }
-      )
+    const res = await this.warmupModalState.runWithWarmup(
+      async () => {
+        const response = await this.postAuthWithTimeout<{
+          token?: string;
+          accessToken?: string;
+          user?: UserBase;
+        }>(endpoint, { uid: currentUser.uid, token: firebaseToken });
+        this.serverWarmup.markReady();
+        return response;
+      },
+      { variant: 'session', onRetry: options?.onRetry }
     );
-    this.serverWarmup.markReady();
 
     const nestToken = res.token ?? res.accessToken ?? null;
     if (!nestToken) {

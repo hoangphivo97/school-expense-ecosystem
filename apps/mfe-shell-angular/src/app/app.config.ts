@@ -21,6 +21,7 @@ import { errorInterceptor } from '@school-expense-ecosystem/shared/guards-fronte
 import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
 import { AuthService } from '@school-expense-ecosystem/auth/data-access';
 import { AuthSignalStore } from '@school-expense-ecosystem/shared/data-access';
+import { ServerWarmupDialogService } from './services/server-warmup-dialog/server-warmup-dialog';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -59,12 +60,17 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(
       withInterceptors([authInterceptor, appCheckInterceptor, errorInterceptor])),
     provideStore(),
+    provideAppInitializer(() => {
+      inject(ServerWarmupDialogService).init();
+    }),
     provideAppInitializer(async () => {
       const authService = inject(AuthService);
       const authStore = inject(AuthSignalStore);
 
       try {
-        await authService.restoreOrRefreshSession();
+        await authService.restoreOrRefreshSession({
+          onRetry: () => window.location.reload(),
+        });
       } catch {
         authStore.updateAuthState(null, null);
       }

@@ -178,5 +178,23 @@
       "codeLabel": "Event Join Code",
       "codePlaceholder": "E.g. EVT-4512"
     }
+  },
+  "warmup": {
+    "title": "Waking up the server",
+    "description": "The backend sleeps after inactivity on the free tier. First startup usually takes 30–60 seconds — please keep this tab open.",
+    "readyTitle": "Server is ready",
+    "timeoutTitle": "Connection timed out",
+    "timeoutDescription": "The server may still be starting up. Retry to send your request again.",
+    "starting": "Connecting to server...",
+    "waiting": "Please wait a little more...",
+    "almostThere": "Almost there...",
+    "takingLonger": "Still waking up, hang tight...",
+    "signingIn": "Signing you in...",
+    "verifyingSession": "Restoring your session...",
+    "ready": "All set!",
+    "timeout": "The server took too long to respond. Please try again.",
+    "elapsed": "{{seconds}}s",
+    "retry": "Retry",
+    "close": "Close"
   }
 }
