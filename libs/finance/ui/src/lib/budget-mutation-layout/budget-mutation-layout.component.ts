@@ -60,6 +60,7 @@ export class BudgetMutationLayoutComponent {
   readonly isMutating = input<boolean>(false);
   readonly canProceedToReview = input<boolean>(true);
   readonly submitError = input<string | null>(null);
+  readonly primaryError = input<string | null>(null);
 
   // User action outputs
   readonly cancelModal = output<void>();

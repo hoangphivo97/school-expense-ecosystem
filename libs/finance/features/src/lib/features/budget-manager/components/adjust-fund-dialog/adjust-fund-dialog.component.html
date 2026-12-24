@@ -33,7 +33,7 @@
         </mat-button-toggle>
 
         <mat-button-toggle value="DEDUCTION" class="mode-option mode-option--deduct"
-          [disabled]="isReviewing() || !canDeduct()" ,
+          [disabled]="isReviewing() || !canDeduct()"
           [matTooltip]="'finance.budgetManager.dialogs.adjust.deductCeilingReachedTooltip' | transloco"
           [matTooltipDisabled]="canDeduct()">
           <div class="d-flex align-items-center justify-content-center gap-2 py-1">

@@ -11,11 +11,11 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoModule, TranslocoService } from '@jsverse/transloco';
 import { BudgetApiService, BudgetStore } from '@school-expense-ecosystem/finance/data-access';
-import { ALLOWED_BUDGET_DOC_TYPES, BudgetReferenceDocType } from '@school-expense-ecosystem/finance/types';
+import { ALLOWED_BUDGET_DOC_TYPES } from '@school-expense-ecosystem/finance/types';
 import { BudgetMutationLayoutComponent } from '@school-expense-ecosystem/finance/ui';
 import { MasterDataStore } from '@school-expense-ecosystem/shared/data-access';
 import { Faculty, FacultyId } from '@school-expense-ecosystem/shared/types';
-import { catchError, finalize, map, of, startWith, switchMap, tap } from 'rxjs';
+import { catchError, EMPTY, finalize, map, of, startWith, switchMap, tap } from 'rxjs';
 
 
 export interface InitializeFundDialogData {
@@ -62,6 +62,8 @@ export class InitializeFundDialogComponent {
   readonly isReviewing = signal<boolean>(false);
   readonly isConfirmed = signal<boolean>(false);
   readonly allowedDocTypes = ALLOWED_BUDGET_DOC_TYPES.INITIALIZE;
+  readonly yearFacultiesLoadError = signal<string | null>(null);
+  private yearFetchRequestId = 0;
 
   readonly selectableYears = computed(() => {
     const currentYear = new Date().getFullYear();
@@ -91,15 +93,34 @@ export class InitializeFundDialogComponent {
   private readonly existingFacultyIdsForSelectedYear = toSignal(
     this.form.controls.year.valueChanges.pipe(
       startWith(this.form.controls.year.value),
-      tap(() => this.isLoadingYearFaculties.set(true)),
-      switchMap((year) =>
-        this.budgetApi.getAnnualOverview({ year: Number(year) }).pipe(
+      tap(() => {
+        this.yearFetchRequestId += 1;
+        this.isLoadingYearFaculties.set(true);
+        this.yearFacultiesLoadError.set(null);
+      }),
+      switchMap((year) => {
+        const requestId = this.yearFetchRequestId;
+
+        return this.budgetApi.getAnnualOverview({ year: Number(year) }).pipe(
           map((funds) => new Set(funds.map((f) => f.facultyId))),
-          catchError(() => of(new Set<FacultyId>())),
-          finalize(() => this.isLoadingYearFaculties.set(false))
-        )
-      ),
+          catchError(() => {
+            if (requestId === this.yearFetchRequestId) {
+              this.yearFacultiesLoadError.set('finance.budgetManager.errors.loadFailed');
+              return of<Set<FacultyId> | null>(null);
+            }
+            return EMPTY;
+          }),
+          finalize(() => {
+            if (requestId === this.yearFetchRequestId) {
+              this.isLoadingYearFaculties.set(false);
+            }
+          })
+        );
+      }),
       tap((existingIds) => {
+        // Skip auto-selection when the overview fetch failed
+        if (!existingIds) return;
+
         const available = (this.masterDataStore.faculties() ?? []).filter(
           (f) => !existingIds.has(f.id)
         );
@@ -119,15 +140,16 @@ export class InitializeFundDialogComponent {
         }
       })
     ),
-    { initialValue: new Set<FacultyId>() }
+    { initialValue: null as Set<FacultyId> | null }
   );
 
   readonly availableFacultiesForYear = computed(() => {
     const existingIds = this.existingFacultyIdsForSelectedYear();
+    if (!existingIds) return [];
+
     const allFaculties = this.masterDataStore.faculties() ?? [];
     return allFaculties.filter((faculty) => !existingIds.has(faculty.id));
   });
-
   private readonly totalBudgetInput = toSignal(this.form.controls.totalBudget.valueChanges, {
     initialValue: this.form.controls.totalBudget.value,
   });
@@ -137,7 +159,10 @@ export class InitializeFundDialogComponent {
   });
 
   readonly canProceedToReview = computed(
-    () => !this.isLoadingYearFaculties() && this.availableFacultiesForYear().length > 0
+    () =>
+      !this.isLoadingYearFaculties() &&
+      !this.yearFacultiesLoadError() &&
+      this.availableFacultiesForYear().length > 0
   );
 
   readonly previewTotalBudget = computed(() => {

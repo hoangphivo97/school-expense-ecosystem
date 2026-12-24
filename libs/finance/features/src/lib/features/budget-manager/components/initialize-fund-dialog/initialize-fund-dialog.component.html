@@ -1,3 +1,4 @@
+@let loadErrorKey = yearFacultiesLoadError();
 <lib-budget-mutation-layout
   [form]="form"
   headerIcon="account_balance"
@@ -21,6 +22,8 @@
   [isReviewing]="isReviewing()"
   [isConfirmed]="isConfirmed()"
   [isMutating]="budgetStore.isMutating()"
+  [submitError]="submitError()"
+  [primaryError]="loadErrorKey ? (loadErrorKey | transloco) : null"
   [canProceedToReview]="canProceedToReview()"
   [submitError]="submitError()"
   [primaryFieldsSlot]="initializeFieldsTpl"

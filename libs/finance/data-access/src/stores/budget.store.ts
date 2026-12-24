@@ -32,6 +32,7 @@ export class BudgetStore {
   private readonly loadOverviewTrigger$ = new Subject<number>();
   private readonly auditLogsTrigger$ = new Subject<AuditLogsFetchRequest | null>();
   private auditRequestId = 0;
+  private overviewRequestId = 0;
 
   // Core overview reactive state
   private readonly fundsSignal = signal<DepartmentFund[]>([]);
@@ -136,30 +137,41 @@ export class BudgetStore {
   constructor() {
     this.loadOverviewTrigger$
       .pipe(
-        tap(() => {
+        switchMap((year) => {
+          const requestId = this.overviewRequestId;
           this.isLoadingSignal.set(true);
           this.errorMessageSignal.set(null);
-        }),
-        switchMap((year) =>
-          this.budgetApi.getAnnualOverview({ year }).pipe(
-            catchError(() => {
-              this.errorMessageSignal.set('finance.budgetManager.errors.loadFailed');
-              return of<DepartmentFund[]>([]);
+
+          return this.budgetApi.getAnnualOverview({ year }).pipe(
+            tap((funds) => {
+              if (requestId !== this.overviewRequestId) {
+                return;
+              }
+              this.fundsSignal.set(funds);
+
+              // Close drawer if the active fund no longer exists in the refreshed dataset
+              const activeId = this.activeAuditFundIdSignal();
+              if (activeId && !funds.some((item) => item.fundId === activeId)) {
+                this.closeAuditLedger();
+              }
             }),
-            finalize(() => this.isLoadingSignal.set(false))
-          )
-        ),
+            catchError(() => {
+              if (requestId === this.overviewRequestId) {
+                this.errorMessageSignal.set('finance.budgetManager.errors.loadFailed');
+              }
+              // Keep existing funds and audit drawer intact on failed refresh
+              return EMPTY;
+            }),
+            finalize(() => {
+              if (requestId === this.overviewRequestId) {
+                this.isLoadingSignal.set(false);
+              }
+            })
+          );
+        }),
         takeUntilDestroyed()
       )
-      .subscribe((funds) => {
-        this.fundsSignal.set(funds);
-
-        // Close drawer if the active fund no longer exists in the refreshed dataset
-        const activeId = this.activeAuditFundIdSignal();
-        if (activeId && !funds.some((item) => item.fundId === activeId)) {
-          this.closeAuditLedger();
-        }
-      });
+      .subscribe();
 
     this.auditLogsTrigger$
       .pipe(
@@ -215,6 +227,7 @@ export class BudgetStore {
 
   loadOverview(year = this.selectedYearSignal()): void {
     this.selectedYearSignal.set(year);
+    this.overviewRequestId += 1;
     this.loadOverviewTrigger$.next(year);
   }
 
