@@ -103,34 +103,63 @@ export class BudgetManager implements OnInit {
   
 
   ngOnInit(): void {
-    const initialYear = Number(this.activeFilters().year);
+    const initialYear = this.parseFiscalYear(this.activeFilters().year) ?? new Date().getFullYear();
     const initialFaculty = this.activeFilters().facultyId ?? 'ALL';
     this.budgetStore.setFacultyFilter(initialFaculty);
     this.budgetStore.loadOverview(initialYear);
   }
 
   onBudgetFiltersChanged(filters: BudgetFilterState): void {
-    const parsedYear = Number(filters.year ?? this.budgetStore.selectedYear());
-    const facultyFilter = filters.facultyId ?? 'ALL';
+    const parsedYear =
+      filters.year === undefined
+        ? this.budgetStore.selectedYear()
+        : this.parseFiscalYear(filters.year);
+
+    if (parsedYear === null) {
+      return;
+    }
+
+    const facultyFilter: FacultyId | 'ALL' =
+      this.budgetStore.canMutateFunds() &&
+      filters.facultyId &&
+      filters.facultyId.trim() !== ''
+        ? filters.facultyId
+        : 'ALL';
 
     this.activeFilters.set({
       year: parsedYear,
       facultyId: facultyFilter,
     });
 
+    this.budgetStore.setFacultyFilter(facultyFilter);
+
     if (parsedYear !== this.budgetStore.selectedYear()) {
       this.budgetStore.loadOverview(parsedYear);
     }
-
-    this.budgetStore.setFacultyFilter(facultyFilter);
   }
 
   triggerRefresh(): void {
+    const year = this.parseFiscalYear(this.activeFilters().year);
+    if (year !== null) {
+      this.budgetStore.loadOverview(year);
+      return;
+    }
     this.budgetStore.loadOverview();
   }
 
   openInitializeDialog(): void {
+    const availableFaculties = this.budgetStore.uninitializedFaculties();
+    if (!this.budgetStore.canMutateFunds() || availableFaculties.length === 0) {
+      return;
+    }
+
     const currentFaculty = this.activeFilters().facultyId;
+    const selectedFacultyId =
+      currentFaculty &&
+      currentFaculty !== 'ALL' &&
+      availableFaculties.some((faculty) => faculty.id === currentFaculty)
+        ? currentFaculty
+        : undefined;
 
     const dialogRef = this.dialog.open<
       InitializeFundDialogComponent,
@@ -139,9 +168,8 @@ export class BudgetManager implements OnInit {
     >(InitializeFundDialogComponent, {
       data: {
         year: this.budgetStore.selectedYear(),
-        availableFaculties: this.budgetStore.uninitializedFaculties(),
-        selectedFacultyId:
-          currentFaculty && currentFaculty !== 'ALL' ? currentFaculty : undefined,
+        availableFaculties,
+        selectedFacultyId,
       },
       viewContainerRef: this.viewContainerRef,
       disableClose: true,
@@ -182,6 +210,10 @@ export class BudgetManager implements OnInit {
   }
 
   openAdjustDialog(fund: DepartmentFundViewItem, initialMode: FundAdjustmentMode = 'TOP_UP'): void {
+    if (!this.budgetStore.canMutateFunds() || fund.status !== 'ACTIVE') {
+      return;
+    }
+
     this.dialog.open<AdjustFundDialogComponent, AdjustFundDialogData, boolean>(
       AdjustFundDialogComponent,
       {
@@ -208,9 +240,30 @@ export class BudgetManager implements OnInit {
 
   onDrawerAdjustRequested(): void {
     const activeFund = this.budgetStore.activeAuditFund();
-    if (!activeFund || activeFund.status !== 'ACTIVE' || !this.budgetStore.canMutateFunds()) {
+    if (!activeFund) {
       return;
     }
     this.openAdjustDialog(activeFund);
+  }
+
+  getUtilizationWidth(rate: number): number {
+    if (!Number.isFinite(rate)) {
+      return 0;
+    }
+    return Math.min(100, Math.max(0, rate));
+  }
+
+  private parseFiscalYear(raw: number | string | undefined): number | null {
+    if (raw === undefined || raw === null) {
+      return null;
+    }
+    if (typeof raw === 'string' && raw.trim() === '') {
+      return null;
+    }
+    const parsed = Number(raw);
+    if (!Number.isInteger(parsed) || parsed <= 0) {
+      return null;
+    }
+    return parsed;
   }
 }
