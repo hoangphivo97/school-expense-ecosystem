@@ -6,7 +6,7 @@ export const FINANCE_ROUTES: Routes = [
   {
     path: 'budget-manager',
     data: {
-      roles: [Role.LEVEL_1_FINANCE]
+      roles: [Role.LEVEL_1_FINANCE, Role.LEVEL_2_DEAN]
     },
     component: BudgetManager
   }

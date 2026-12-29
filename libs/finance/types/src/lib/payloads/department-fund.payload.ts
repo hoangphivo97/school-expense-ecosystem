@@ -43,3 +43,8 @@ export interface AdjustDepartmentFundPayload extends AuditableBudgetPayload {
 
 export type TopUpDepartmentFundPayload = AdjustDepartmentFundPayload;
 export type DeductDepartmentFundPayload = AdjustDepartmentFundPayload;
+
+export interface GetAnnualFundsQueryPayload {
+  year?: number;
+  facultyId?: FacultyId;
+}

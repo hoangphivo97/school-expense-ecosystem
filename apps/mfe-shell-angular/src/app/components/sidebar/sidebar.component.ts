@@ -83,7 +83,9 @@ export class SidebarComponent implements OnInit {
       NavItem.USER_LIST,
       NavItem.APPROVAL_CENTER,
       NavItem.PROJECT_OVERVIEW,
-      NavItem.PROJECT_MANAGER
+      NavItem.PROJECT_MANAGER,
+      NavItem.FINANCE,
+      NavItem.BUDGET_MANAGER
     ],
     [Role.LEVEL_3_USER]: [
       NavItem.DASHBOARD,

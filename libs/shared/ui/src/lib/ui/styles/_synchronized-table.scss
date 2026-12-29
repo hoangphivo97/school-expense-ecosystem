@@ -1,0 +1,36 @@
+// Global shared styles for all Angular Material data tables
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+
+  .synchronized-material-table {
+    width: 100%;
+    // Default min-width for standard 6-8 column tables; overridable per table via inline CSS var
+    min-width: var(--table-min-width, 960px);
+
+    .mat-mdc-header-cell,
+    .mat-mdc-cell {
+      vertical-align: middle;
+    }
+
+    // Keep headers, financial figures, status badges, and action buttons on a single line
+    .table-column-header,
+    .remaining-cell,
+    .action-column,
+    .badge-fund-status,
+    .text-nowrap {
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    // Prevent underlying cells from bleeding through sticky columns during horizontal scroll
+    .mat-mdc-table-sticky {
+      background-color: var(--surface-card, #ffffff);
+    }
+
+    .mat-mdc-row:hover .mat-mdc-table-sticky {
+      background-color: var(--surface-hover, #f8f9fa);
+    }
+  }
+}

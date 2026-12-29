@@ -1,0 +1,146 @@
+{
+  "budgetManager": {
+    "title": "院系預算額度管理",
+    "subtitle": "配置、追加、扣減及稽核各學院年度新台幣 (TWD) 預算總額度。",
+    "deanSubtitle": "檢視所屬學院之年度預算執行概況與異動稽核明細（唯讀模式）。",
+    "filters": {
+      "fiscalYear": "會計年度",
+      "faculty": "學院/科系",
+      "allFaculties": "所有學院"
+    },
+    "kpis": {
+      "totalCeiling": "預算總額度上限",
+      "allocated": "已分配 / 圈存金額",
+      "remaining": "剩餘可用餘額"
+    },
+    "headers": {
+      "facultyCode": "學院代碼",
+      "facultyName": "學院/科系名稱",
+      "status": "額度狀態",
+      "totalBudget": "預算總額度",
+      "allocatedBudget": "已分配金額",
+      "remainingBudget": "剩餘可用餘額",
+      "updatedAt": "最後更新時間"
+    },
+    "statuses": {
+      "ACTIVE": "啟用中",
+      "FROZEN": "已凍結",
+      "CLOSED": "已結案關閉"
+    },
+    "fields": {
+      "faculty": "目標學院/科系",
+      "totalBudgetTwd": "初始預算總額度 (TWD)",
+      "adjustmentAmountTwd": "異動調整金額 (TWD)",
+      "referenceDocType": "核准文件類型",
+      "referenceDocNo": "公文 / 核准文號",
+      "reason": "行政異動事由"
+    },
+    "docTypes": {
+      "ADMINISTRATIVE_MEETING_RESOLUTION": "行政會議決議",
+      "BUDGET_COMMITTEE_APPROVAL": "預算分配委員會決議",
+      "OFFICIAL_MEMO": "核定簽呈",
+      "OFFICIAL_DISPATCH": "學校核定公文 / 函文",
+      "SETTLEMENT_REPORT": "結案報告"
+    },
+    "actions": {
+      "initializeFund": "初始化學院預算",
+      "viewHistory": "檢視預算稽核明細",
+      "topUp": "追加預算額度",
+      "deduct": "扣減預算額度",
+      "retry": "重試連線",
+      "cancel": "取消",
+      "close": "關閉",
+      "confirmInitialize": "確認寫入帳本",
+      "continueToReview": "核對明細",
+      "returnToEdit": "返回修改",
+      "confirmTopUp": "確認追加預算",
+      "confirmDeduction": "確認扣減預算"
+    },
+    "placeholders": {
+      "referenceDocNo": "例如：校會字第1150001234號",
+      "reason": "請填寫核定預算配置依據、用途說明或會議決議摘要..."
+    },
+    "dialogs": {
+      "initialize": {
+        "title": "初始化學院年度預算額度",
+        "reviewCardTitle": "預算配置核對確認",
+        "reviewCardSubtitle": "寫入稽核帳本前請再次核對以下明細",
+        "fiscalYearNotice": "此預算上限僅適用於 {{ year }} 會計年度，送出後將同步寫入不可竄改之初始撥款稽核帳本。",
+        "reviewWarning": "請核對下方會計年度（{{ year }}）與新台幣額度。寫入帳本後即無法修改或刪除，僅能透過正式憑證進行調整。",
+        "confirmCheckbox": "本人已核對上述會計年度（{{ year }}）與新台幣預算額度均與核准公文一致。",
+        "previewLabel": "確認核定預算總額"
+      },
+      "adjustFund": "調整預算額度",
+      "adjust": {
+        "title": "調整學院預算額度",
+        "modeLabel": "調整類型",
+        "topUpTitle": "追加學院預算額度",
+        "deductTitle": "扣減學院預算額度",
+        "reviewCardTitle": "預算調整核對確認",
+        "topUpNotice": "追加該學院年度預算上限，並於稽核帳本寫入不可竄改之追加紀錄。",
+        "deductNotice": "僅可扣減尚未動支之剩餘額度，本次最高可扣減 {{ remaining }} TWD。",
+        "topUpAmountLabel": "追加金額 (TWD)",
+        "deductAmountLabel": "扣減金額 (TWD)",
+        "projectedRemainingLabel": "調整後預估剩餘額度",
+        "newTotalLabel": "總預算上限變動",
+        "newRemainingLabel": "剩餘可用額度變動",
+        "reviewWarning": "請核對 {{ faculty }}（{{ year }} 年度）之調整金額。寫入帳本後即無法修改或刪除。",
+        "confirmCheckbox": "本人已核對上述 {{ faculty }}（{{ year }} 年度）預算調整明細均與核准憑證一致。",
+        "deductCeilingReachedTooltip": "預算已全數分配（達上限 100%），目前無未動支餘額可供扣減。"
+      }
+    },
+    "auditDrawer": {
+      "title": "預算異動稽核日誌",
+      "empty": "此學院預算帳戶目前尚無任何異動紀錄。",
+      "remainingTransition": "剩餘餘額變動",
+      "loadMore": "載入更多歷史紀錄"
+    },
+    "feedback": {
+      "emptyTitle": "查無學院預算資料",
+      "emptySubtitle": "所選會計年度目前尚未建立任何學院預算額度配置。"
+    },
+    "notifications": {
+      "initializeSuccess": "學院年度預算額度已成功初始化。",
+      "topUpSuccess": "已成功追加學院預算額度。",
+      "deductionSuccess": "已成功扣減學院預算額度。"
+    },
+    "errors": {
+      "loadFailed": "無法從伺服器同步學院預算額度資料。",
+      "mutationFailed": "伺服器拒絕此筆預算異動，請確認帳戶狀態與可用餘額限制。",
+      "facultyRequired": "必須選擇目標學院/科系。",
+      "amountMin": "金額必須大於或等於 1 TWD。",
+      "exceedsRemaining": "扣減金額不可超過目前剩餘可用餘額。",
+      "docNoMin": "核准文號長度至少需 3 個字元。",
+      "reasonMin": "行政異動事由長度至少需 5 個字元。",
+      "deductionExceedsRemaining": "扣減金額不可超過目前未動支之剩餘額度（{{ max }} TWD）。",
+      "loadLogsFailed": "無法載入預算稽核紀錄，請重試。",
+      "loadMoreLogsFailed": "無法載入更多紀錄。"
+    },
+    "audit": {
+      "title": "院系預算稽核明細",
+      "ledgerTitle": "異動紀錄",
+      "close": "關閉明細視窗",
+      "adjustDisabledInactive": "僅限「啟用中」的預算可進行調整。",
+      "loading": "正在載入異動紀錄...",
+      "emptyTitle": "尚無異動紀錄",
+      "emptySubtitle": "後續的手動預算調整與專案/活動動支紀錄將顯示於此。",
+      "loadMore": "載入更多紀錄",
+      "types": {
+        "INITIAL_ALLOCATION": "年度預算分配",
+        "TOP_UP": "追加預算",
+        "DEDUCTION": "追減預算 / 減列預算",
+        "PROJECT_ALLOCATION": "專案經費動支",
+        "PROJECT_REFUND_RECLAIM": "專案餘額繳回",
+        "EVENT_ALLOCATION": "活動經費動支",
+        "EVENT_REFUND_RECLAIM": "活動餘額/取消繳回",
+        "YEAR_END_LAPSE": "年度餘額繳庫"
+      },
+      "sources": {
+        "MANUAL_FINANCE_ACTION": "財務手動異動",
+        "PROJECT": "專案",
+        "EVENT": "活動",
+        "YEAR_END_CLOSING": "年度結帳"
+      }
+    }
+  }
+}

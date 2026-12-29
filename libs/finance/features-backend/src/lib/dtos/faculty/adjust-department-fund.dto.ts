@@ -1,7 +1,7 @@
 import { AdjustDepartmentFundPayload, DeductDepartmentFundPayload, DepartmentFundParamsPayload, TopUpDepartmentFundPayload } from "@school-expense-ecosystem/finance/types";
-import { AuditableBudgetDto } from "../auditable-budget.dto";
 import { Transform, Type } from "class-transformer";
 import { IsNumber, Min, IsNotEmpty, IsString } from "class-validator";
+import { AuditableBudgetDto } from "../budget/auditable-budget.dto";
 
 export class AdjustDepartmentFundDto
   extends AuditableBudgetDto

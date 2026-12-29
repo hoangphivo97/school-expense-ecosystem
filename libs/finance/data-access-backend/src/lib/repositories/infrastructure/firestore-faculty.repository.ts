@@ -1,7 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import * as admin from 'firebase-admin';
 import { Faculty, FacultyId } from '@school-expense-ecosystem/shared/types';
 import { FacultyRepository } from '../abstracts/faculty.repository';
+
+const MAX_FACULTIES_LIMIT = 100;
 
 // Default metadata baseline used for initial system bootstrap
 const SEED_FACULTIES: Faculty[] = [
@@ -16,11 +18,21 @@ const SEED_FACULTIES: Faculty[] = [
 @Injectable()
 export class FirestoreFacultyRepository implements FacultyRepository {
   private readonly logger = new Logger(FirestoreFacultyRepository.name);
-  private readonly collection = admin.firestore().collection('faculties');
+  private readonly collection: admin.firestore.CollectionReference;
+
+  constructor(
+    @Inject('FIRESTORE_INSTANCE')
+    private readonly db: admin.firestore.Firestore
+  ) {
+    this.collection = this.db.collection('faculties');
+  }
 
   async findAllActive(): Promise<Faculty[]> {
     try {
-      const snapshot = await this.collection.where('isActive', '==', true).get();
+      const snapshot = await this.collection
+        .where('isActive', '==', true)
+        .limit(MAX_FACULTIES_LIMIT)
+        .get();
 
       // Fallback: If DB collection is not yet populated, return structured seed catalogue
       if (snapshot.empty) {
@@ -32,33 +44,36 @@ export class FirestoreFacultyRepository implements FacultyRepository {
         const data = doc.data() ?? {};
         return {
           id: doc.id as FacultyId,
-          name: data['name'] ?? '',
-          deanId: data['deanId'],
-          isActive: data['isActive'] ?? true,
+          name: String(data['name'] ?? ''),
+          deanId: typeof data['deanId'] === 'string' ? data['deanId'] : undefined,
+          isActive: Boolean(data['isActive'] ?? true),
         };
       });
     } catch (error) {
-      this.logger.error('Failed to query faculties from Firestore, falling back to seed baseline', error);
+      this.logger.error(
+        'Failed to query faculties from Firestore, falling back to seed baseline',
+        error
+      );
       return SEED_FACULTIES;
     }
   }
 
   async findById(id: string): Promise<Faculty | null> {
     try {
-      const doc = await this.collection.doc(id.toUpperCase()).get();
+      const normalizedId = id.toUpperCase();
+      const doc = await this.collection.doc(normalizedId).get();
 
       if (!doc.exists) {
-        // Check in seed baseline before returning null
-        const fallback = SEED_FACULTIES.find((fac) => fac.id === id.toUpperCase());
+        const fallback = SEED_FACULTIES.find((fac) => fac.id === normalizedId);
         return fallback ?? null;
       }
 
       const data = doc.data() ?? {};
       return {
         id: doc.id as FacultyId,
-        name: data['name'] ?? '',
-        deanId: data['deanId'],
-        isActive: data['isActive'] ?? true,
+        name: String(data['name'] ?? ''),
+        deanId: typeof data['deanId'] === 'string' ? data['deanId'] : undefined,
+        isActive: Boolean(data['isActive'] ?? true),
       };
     } catch (error) {
       this.logger.error(`Error querying faculty with ID: ${id}`, error);

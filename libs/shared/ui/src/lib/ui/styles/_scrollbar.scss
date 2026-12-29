@@ -1,0 +1,26 @@
+.table-responsive,
+.purple-scrollbar {
+  $thumb-rest: color-mix(in srgb, var(--primary-color) 100%, transparent);
+
+  // Standard property keeps native directional arrows intact
+  scrollbar-color: $thumb-rest var(--purple-bland-8);
+  scrollbar-width: auto;
+
+  &:hover {
+    scrollbar-color: $thumb-rest var(--purple-bland-8);
+  }
+
+  // WebKit/Chromium overrides for smooth hover & active state transitions
+  &::-webkit-scrollbar-thumb {
+    background-color: $thumb-rest;
+
+    &:hover,
+    &:active {
+      background-color: $thumb-rest;
+    }
+  }
+
+  &::-webkit-scrollbar-track {
+    background-color: var(--purple-bland-8);
+  }
+}

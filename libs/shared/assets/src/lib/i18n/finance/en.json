@@ -1,0 +1,146 @@
+{
+  "budgetManager": {
+    "title": "Department Budget Management",
+    "subtitle": "Allocate, replenish, and audit annual TWD budget ceilings across institutional faculties.",
+    "deanSubtitle": "Read-only fiscal overview and audit ledger for your assigned faculty.",
+    "filters": {
+      "fiscalYear": "Fiscal Year",
+      "faculty": "Faculty",
+      "allFaculties": "All Faculties"
+    },
+    "kpis": {
+      "totalCeiling": "Total Budget Ceiling",
+      "allocated": "Allocated / Committed",
+      "remaining": "Available Remaining Balance"
+    },
+    "headers": {
+      "facultyCode": "Faculty Code",
+      "facultyName": "Faculty / Department",
+      "status": "Fund Status",
+      "totalBudget": "Total Ceiling",
+      "allocatedBudget": "Allocated",
+      "remainingBudget": "Remaining Balance",
+      "updatedAt": "Last Updated"
+    },
+    "statuses": {
+      "ACTIVE": "Active",
+      "FROZEN": "Frozen",
+      "CLOSED": "Closed"
+    },
+    "fields": {
+      "faculty": "Target Faculty",
+      "totalBudgetTwd": "Initial Budget Ceiling (TWD)",
+      "adjustmentAmountTwd": "Adjustment Amount (TWD)",
+      "referenceDocType": "Reference Document Type",
+      "referenceDocNo": "Reference Document No.",
+      "reason": "Administrative Reason"
+    },
+    "docTypes": {
+      "ADMINISTRATIVE_MEETING_RESOLUTION": "Administrative Meeting Resolution",
+      "BUDGET_COMMITTEE_APPROVAL": "Budget Committee Approval",
+      "OFFICIAL_MEMO": "Signed Internal Memo",
+      "OFFICIAL_DISPATCH": "Official University Dispatch",
+      "SETTLEMENT_REPORT": "Activity Settlement Report"
+    },
+    "placeholders": {
+      "referenceDocNo": "e.g. DOC-2026-FIN-001",
+      "reason": "Specify the approved budget allocation resolution or purpose..."
+    },
+    "actions": {
+      "initializeFund": "Initialize Faculty Fund",
+      "viewHistory": "View Audit Ledger",
+      "topUp": "Top Up Budget",
+      "deduct": "Deduct Budget",
+      "retry": "Retry Connection",
+      "cancel": "Cancel",
+      "close": "Close",
+      "confirmInitialize": "Confirm & Commit to Ledger",
+      "continueToReview": "Review",
+      "returnToEdit": "Return",
+      "confirmTopUp": "Confirm Top-Up",
+      "confirmDeduction": "Confirm Deduction"
+    },
+    "dialogs": {
+      "initialize": {
+        "title": "Initialize Annual Faculty Budget",
+        "reviewCardTitle": "Allocation Verification",
+        "reviewCardSubtitle": "Cross-check parameters before ledger commit",
+        "fiscalYearNotice": "This ceiling applies strictly to fiscal year {{ year }} and records an immutable INITIAL_ALLOCATION entry in the audit ledger.",
+        "reviewWarning": "Verify the Fiscal Year ({{ year }}) and TWD ceiling below. Once committed, this entry cannot be edited or deleted.",
+        "confirmCheckbox": "I confirm that the Fiscal Year ({{ year }}) and TWD budget ceiling match the approved official document.",
+        "previewLabel": "Confirmed Allocation Ceiling"
+      },
+      "adjustFund": "Adjust Budget",
+      "adjust": {
+        "title": "Adjust Faculty Budget",
+        "modeLabel": "Adjustment Type",
+        "topUpTitle": "Top Up Faculty Budget",
+        "deductTitle": "Deduct Faculty Budget",
+        "reviewCardTitle": "Adjustment Verification",
+        "topUpNotice": "Increases the faculty's annual spending ceiling and records an immutable TOP_UP entry in the audit ledger.",
+        "deductNotice": "Reduces unallocated headroom only. Maximum deductible amount is {{ remaining }} TWD.",
+        "topUpAmountLabel": "Top-Up Amount (TWD)",
+        "deductAmountLabel": "Deduction Amount (TWD)",
+        "projectedRemainingLabel": "Projected Remaining Balance",
+        "newTotalLabel": "Total Ceiling Change",
+        "newRemainingLabel": "Remaining Balance Change",
+        "reviewWarning": "Verify the adjustment amount for {{ faculty }} ({{ year }}). Once committed, this ledger entry cannot be altered or deleted.",
+        "confirmCheckbox": "I confirm this budget adjustment for {{ faculty }} ({{ year }}) matches the approved official voucher.",
+        "deductCeilingReachedTooltip": "Allocation ceiling reached (100% allocated). No unallocated balance remains to deduct."
+      }
+    },
+    "auditDrawer": {
+      "title": "Budget Audit Ledger",
+      "empty": "No ledger transactions recorded for this faculty fund yet.",
+      "remainingTransition": "Remaining Balance",
+      "loadMore": "Load Older Entries"
+    },
+    "feedback": {
+      "emptyTitle": "No Faculty Budgets Found",
+      "emptySubtitle": "No departmental budget ceilings have been initialized for the selected fiscal year."
+    },
+    "notifications": {
+      "initializeSuccess": "Faculty annual budget initialized successfully.",
+      "topUpSuccess": "Faculty budget topped up successfully.",
+      "deductionSuccess": "Faculty budget deducted successfully."
+    },
+    "errors": {
+      "loadFailed": "Failed to synchronize departmental budget records from server.",
+      "mutationFailed": "Transaction rejected by server. Please verify fund status and balance constraints.",
+      "facultyRequired": "Target faculty selection is required.",
+      "amountMin": "Amount must be at least 1 TWD.",
+      "exceedsRemaining": "Deduction amount cannot exceed the remaining available balance.",
+      "docNoMin": "Reference document number must be at least 3 characters.",
+      "reasonMin": "Administrative reason must be at least 5 characters.",
+      "deductionExceedsRemaining": "Deduction cannot exceed unallocated remaining balance ({{ max }} TWD).",
+      "loadLogsFailed": "Failed to load audit ledger. Please try again.",
+      "loadMoreLogsFailed": "Failed to load more entries."
+    },
+    "audit": {
+      "title": "Faculty Budget Audit Ledger",
+      "ledgerTitle": "Ledger History",
+      "close": "Close detail panel",
+      "adjustDisabledInactive": "Only ACTIVE funds can be adjusted.",
+      "loading": "Loading audit entries...",
+      "emptyTitle": "No ledger entries yet",
+      "emptySubtitle": "Budget mutations and automated earmarks will appear here.",
+      "loadMore": "Load more entries",
+      "types": {
+        "INITIAL_ALLOCATION": "Initial Annual Allocation",
+        "TOP_UP": "Budget Top-Up",
+        "DEDUCTION": "Budget Deduction",
+        "PROJECT_ALLOCATION": "Project Allocation",
+        "PROJECT_REFUND_RECLAIM": "Project Refund Reclaim",
+        "EVENT_ALLOCATION": "Event Allocation",
+        "EVENT_REFUND_RECLAIM": "Event Refund Reclaim",
+        "YEAR_END_LAPSE": "Year-End Lapse"
+      },
+      "sources": {
+        "MANUAL_FINANCE_ACTION": "Manual Finance Action",
+        "PROJECT": "Project",
+        "EVENT": "Event",
+        "YEAR_END_CLOSING": "Year-End Closing"
+      }
+    }
+  }
+}

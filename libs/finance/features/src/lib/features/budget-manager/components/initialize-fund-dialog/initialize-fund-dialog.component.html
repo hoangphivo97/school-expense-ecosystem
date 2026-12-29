@@ -1,0 +1,120 @@
+@let loadErrorKey = yearFacultiesLoadError();
+<lib-budget-mutation-layout
+  [form]="form"
+  headerIcon="account_balance"
+  [allowedDocTypes]="allowedDocTypes"
+  [title]="'finance.budgetManager.dialogs.initialize.title' | transloco"
+  [subtitle]="'finance.budgetManager.dialogs.initialize.subtitle' | transloco"
+  [badgeText]="('finance.budgetManager.filters.fiscalYear' | transloco) + ': ' + selectedYear()"
+  [noticeText]="
+    'finance.budgetManager.dialogs.initialize.fiscalYearNotice'
+      | transloco: { year: selectedYear() }
+  "
+  noticeVariant="info"
+  [reviewCardTitle]="'finance.budgetManager.dialogs.initialize.reviewCardTitle' | transloco"
+  [reviewWarningText]="
+    'finance.budgetManager.dialogs.initialize.reviewWarning' | transloco: { year: selectedYear() }
+  "
+  [confirmCheckboxText]="
+    'finance.budgetManager.dialogs.initialize.confirmCheckbox' | transloco: { year: selectedYear() }
+  "
+  [confirmButtonLabel]="'finance.budgetManager.actions.confirmInitialize' | transloco"
+  [isReviewing]="isReviewing()"
+  [isConfirmed]="isConfirmed()"
+  [isMutating]="budgetStore.isMutating()"
+  [submitError]="submitError()"
+  [primaryError]="loadErrorKey ? (loadErrorKey | transloco) : null"
+  [canProceedToReview]="canProceedToReview()"
+  [primaryFieldsSlot]="initializeFieldsTpl"
+  [reviewSummarySlot]="initializeSummaryTpl"
+  (cancelModal)="dialogRef.close(null)"
+  (openReview)="openReviewCard()"
+  (returnToEdit)="returnToPrimaryCard()"
+  (confirmedChange)="isConfirmed.set($event)"
+  (confirmSubmit)="onSubmit()"
+>
+  <!-- Slot 1: Initialize Primary Controls -->
+  <ng-template #initializeFieldsTpl>
+    <div class="col-md-5" [formGroup]="form">
+      <mat-form-field appearance="outline" class="w-100 custom-field">
+        <mat-label>{{ 'finance.budgetManager.filters.fiscalYear' | transloco }}</mat-label>
+        <mat-icon matIconPrefix class="field-icon">event</mat-icon>
+        <mat-select formControlName="year">
+          @for (yr of selectableYears(); track yr) {
+            <mat-option [value]="yr">{{ yr }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <div class="col-md-7" [formGroup]="form">
+      <mat-form-field appearance="outline" class="w-100 custom-field">
+        <mat-label>{{ 'finance.budgetManager.fields.faculty' | transloco }}</mat-label>
+        <mat-icon matIconPrefix class="field-icon">school</mat-icon>
+        <mat-select
+          formControlName="facultyId"
+          [disabled]="isReviewing() || !canProceedToReview()"
+        >
+          @for (faculty of availableFacultiesForYear(); track faculty.id) {
+            <mat-option [value]="faculty.id">
+              {{ faculty.id }} — {{ faculty.name }}
+            </mat-option>
+          }
+        </mat-select>
+        @if (form.controls.facultyId.hasError('required')) {
+          <mat-error>{{ 'finance.budgetManager.errors.facultyRequired' | transloco }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <div class="col-12" [formGroup]="form">
+      <mat-form-field appearance="outline" class="w-100 custom-field">
+        <mat-label>{{ 'finance.budgetManager.fields.totalBudgetTwd' | transloco }}</mat-label>
+        <mat-icon matIconPrefix class="field-icon">payments</mat-icon>
+        <input matInput type="number" min="1" step="1000" formControlName="totalBudget" />
+        <span matTextSuffix class="currency-suffix">TWD</span>
+        @if (
+          form.controls.totalBudget.hasError('required') ||
+          form.controls.totalBudget.hasError('min')
+        ) {
+          <mat-error>{{ 'finance.budgetManager.errors.amountMin' | transloco }}</mat-error>
+        }
+      </mat-form-field>
+
+      <div class="amount-preview-card mt-1">
+        <span class="amount-preview-label">
+          {{ 'finance.budgetManager.dialogs.initialize.previewLabel' | transloco }}
+        </span>
+        <strong class="amount-preview-value">
+          {{ previewTotalBudget() | number: '1.0-0' }} TWD
+        </strong>
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- Slot 2: Initialize Review Summary Rows -->
+  <ng-template #initializeSummaryTpl>
+    <div class="review-row review-row--highlight">
+      <span class="review-row__label">
+        {{ 'finance.budgetManager.filters.fiscalYear' | transloco }}
+      </span>
+      <span class="review-year-badge">{{ selectedYear() }}</span>
+    </div>
+
+    <div class="review-row">
+      <span class="review-row__label">
+        {{ 'finance.budgetManager.fields.faculty' | transloco }}
+      </span>
+      <strong class="review-row__value">{{ selectedFacultyLabel() }}</strong>
+    </div>
+
+    <div class="review-row review-row--highlight">
+      <span class="review-row__label">
+        {{ 'finance.budgetManager.fields.totalBudgetTwd' | transloco }}
+      </span>
+      <strong class="review-amount-value">
+        {{ previewTotalBudget() | number: '1.0-0' }} TWD
+      </strong>
+    </div>
+  </ng-template>
+</lib-budget-mutation-layout>

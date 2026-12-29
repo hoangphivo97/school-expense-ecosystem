@@ -1,0 +1,254 @@
+@if (fund(); as currentFund) {
+  <aside
+    class="audit-drawer-shell"
+    role="complementary"
+    [attr.aria-label]="'finance.budgetManager.audit.title' | transloco"
+  >
+    <!-- Pinned Header -->
+    <header class="drawer-header">
+      <div class="drawer-header-info">
+        <div class="drawer-title-row">
+          <h2 class="drawer-title m-0">{{ currentFund.facultyName }}</h2>
+          <button
+            mat-icon-button
+            type="button"
+            class="close-btn flex-shrink-0"
+            [attr.aria-label]="'finance.budgetManager.audit.close' | transloco"
+            (click)="closed.emit()"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+
+        <div class="drawer-meta-row">
+          <code class="faculty-pill">{{ currentFund.facultyId }} • {{ currentFund.year }}</code>
+          <span
+            class="status-pill"
+            [class.status-pill--active]="currentFund.status === 'ACTIVE'"
+            [class.status-pill--frozen]="currentFund.status === 'FROZEN'"
+            [class.status-pill--closed]="currentFund.status === 'CLOSED'"
+          >
+            {{ 'finance.budgetManager.statuses.' + currentFund.status | transloco }}
+          </span>
+
+          @if (canAdjust()) {
+            <span class="ms-auto d-inline-flex" [matTooltip]="adjustTooltipKey() | transloco">
+              <button
+                mat-stroked-button
+                type="button"
+                class="drawer-adjust-btn"
+                [disabled]="!isFundActive()"
+                (click)="adjustRequested.emit()"
+              >
+                <mat-icon>tune</mat-icon>
+                {{ 'finance.budgetManager.actions.adjustFund' | transloco }}
+              </button>
+            </span>
+          }
+        </div>
+      </div>
+    </header>
+
+    <!-- Pinned Balance Snapshot -->
+    <section class="snapshot-card">
+      <div class="snapshot-grid">
+        <div class="snapshot-item">
+          <span class="snapshot-label">
+            {{ 'finance.budgetManager.kpis.totalCeiling' | transloco }}
+          </span>
+          <strong class="snapshot-value">
+            {{ currentFund.totalBudget | number: '1.0-0' }} TWD
+          </strong>
+        </div>
+
+        <div class="snapshot-item">
+          <span class="snapshot-label">
+            {{ 'finance.budgetManager.kpis.allocated' | transloco }}
+          </span>
+          <strong class="snapshot-value snapshot-value--warning">
+            {{ currentFund.allocatedBudget | number: '1.0-0' }} TWD
+          </strong>
+        </div>
+
+        <div class="snapshot-item">
+          <span class="snapshot-label">
+            {{ 'finance.budgetManager.kpis.remaining' | transloco }}
+          </span>
+          <strong class="snapshot-value snapshot-value--success">
+            {{ currentFund.remainingBudget | number: '1.0-0' }} TWD
+          </strong>
+        </div>
+      </div>
+
+      <div class="snapshot-progress-row">
+        <div class="snapshot-track">
+          <div
+            class="snapshot-fill"
+            [class.snapshot-fill--high]="currentFund.utilizationRate >= 85"
+            [class.snapshot-fill--medium]="
+              currentFund.utilizationRate >= 60 && currentFund.utilizationRate < 85
+            "
+            [style.width.%]="clampedUtilization()"
+          ></div>
+        </div>
+        <span class="snapshot-percent">{{ currentFund.utilizationRate }}%</span>
+        <span class="snapshot-updated">
+          {{ 'finance.budgetManager.headers.updatedAt' | transloco }}:
+          {{ currentFund.updatedAt | date: 'dd/MM/yyyy' }}
+        </span>
+      </div>
+    </section>
+
+    <!-- Scrollable Immutable Audit Ledger -->
+    <section class="ledger-section">
+      <div class="ledger-section-header">
+        <h3 class="ledger-heading m-0">
+          <mat-icon>history</mat-icon>
+          {{ 'finance.budgetManager.audit.ledgerTitle' | transloco }}
+        </h3>
+        @if (auditLogs().length > 0) {
+          <span class="ledger-count">
+            {{ auditLogs().length }}
+          </span>
+        }
+      </div>
+
+      <div class="ledger-scroll-body purple-scrollbar" aria-live="polite">
+        @if (isLoading()) {
+          <div class="state-box">
+            <mat-spinner diameter="32"></mat-spinner>
+            <span class="state-subtitle">
+              {{ 'finance.budgetManager.audit.loading' | transloco }}
+            </span>
+          </div>
+        } @else if (error() && auditLogs().length === 0) {
+          <div class="error-banner" role="alert">
+            <div class="error-banner-text">
+              <mat-icon>error_outline</mat-icon>
+              <span>{{ error()! | transloco }}</span>
+            </div>
+            <button mat-stroked-button type="button" class="retry-btn" (click)="retry.emit()">
+              {{ 'finance.budgetManager.actions.retry' | transloco }}
+            </button>
+          </div>
+        } @else if (auditLogs().length === 0) {
+          <div class="state-box">
+            <div class="empty-icon">
+              <mat-icon>receipt_long</mat-icon>
+            </div>
+            <h4 class="state-title m-0">
+              {{ 'finance.budgetManager.audit.emptyTitle' | transloco }}
+            </h4>
+            <p class="state-subtitle m-0">
+              {{ 'finance.budgetManager.audit.emptySubtitle' | transloco }}
+            </p>
+          </div>
+        } @else {
+          <div class="timeline-list">
+            @for (log of auditLogs(); track log.id) {
+              @let typeMeta = getTypeMeta(log.type);
+              @let sourceMeta = getSourceMeta(log.sourceType);
+              @let balanceChanges = getBalanceChanges(log);
+
+              <article class="timeline-entry">
+                <div class="timeline-marker" [attr.data-theme]="typeMeta.theme">
+                  <mat-icon>{{ typeMeta.icon }}</mat-icon>
+                </div>
+
+                <div class="entry-card">
+                  <div class="entry-top-row">
+                    <span class="entry-type-label">{{ typeMeta.labelKey | transloco }}</span>
+                    <strong
+                      class="entry-amount"
+                      [class.entry-amount--positive]="log.amount > 0"
+                      [class.entry-amount--negative]="log.amount < 0"
+                    >
+                      {{ log.amount > 0 ? '+' : '' }}{{ log.amount | number: '1.0-0' }} TWD
+                    </strong>
+                  </div>
+
+                  @if (balanceChanges.length > 0) {
+                    <div class="balance-diff-list">
+                      @for (change of balanceChanges; track change.labelKey) {
+                        <div class="balance-diff-row">
+                          <span class="diff-label">{{ change.labelKey | transloco }}</span>
+                          <span class="diff-values">
+                            {{ change.previous | number: '1.0-0' }}
+                            <mat-icon class="diff-arrow">arrow_forward</mat-icon>
+                            <strong>{{ change.next | number: '1.0-0' }} TWD</strong>
+                          </span>
+                        </div>
+                      }
+                    </div>
+                  }
+
+                  <p class="entry-reason">{{ log.reason }}</p>
+
+                  <div class="entry-tags">
+                    <span class="meta-chip">
+                      <mat-icon>{{ sourceMeta.icon }}</mat-icon>
+                      {{ sourceMeta.labelKey | transloco }}
+                    </span>
+
+                    @if (log.sourceEntityId) {
+                      <code class="meta-chip meta-chip--code">{{ log.sourceEntityId }}</code>
+                    }
+
+                    @if (log.referenceDocNo) {
+                      <code class="meta-chip meta-chip--code">
+                        #{{ log.referenceDocNo }}
+                      </code>
+                    }
+
+                    @if (log.referenceDocType) {
+                      <!-- Confirm exact docTypes key prefix against finance/en.json -->
+                      <span class="meta-chip">
+                        {{ 'finance.budgetManager.docTypes.' + log.referenceDocType | transloco }}
+                      </span>
+                    }
+                  </div>
+
+                  <footer class="entry-footer">
+                    <span class="entry-actor">{{ log.performedByEmail }}</span>
+                    <time class="entry-time" [attr.datetime]="log.createdAt">
+                      {{ log.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+                    </time>
+                  </footer>
+                </div>
+              </article>
+            }
+          </div>
+
+          @if (error()) {
+            <div class="error-banner mt-3" role="alert">
+              <div class="error-banner-text">
+                <mat-icon>error_outline</mat-icon>
+                <span>{{ error()! | transloco }}</span>
+              </div>
+              <button mat-stroked-button type="button" class="retry-btn" (click)="retry.emit()">
+                {{ 'finance.budgetManager.actions.retry' | transloco }}
+              </button>
+            </div>
+          }
+
+          @if (hasMore()) {
+            <div class="load-more-wrap">
+              <button
+                mat-stroked-button
+                type="button"
+                class="load-more-btn"
+                [disabled]="isLoadingMore()"
+                (click)="loadMore.emit()"
+              >
+                @if (isLoadingMore()) {
+                  <mat-spinner diameter="16"></mat-spinner>
+                }
+                <span>{{ 'finance.budgetManager.audit.loadMore' | transloco }}</span>
+              </button>
+            </div>
+          }
+        }
+      </div>
+    </section>
+  </aside>
+}

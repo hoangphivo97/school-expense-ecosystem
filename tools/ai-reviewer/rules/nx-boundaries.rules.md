@@ -1,51 +1,53 @@
+---
+description: Nx monorepo taxonomy, project tags, dependency constraints, and encapsulation rules
+globs:
+  - "**/*.{ts,tsx}"
+  - "**/project.json"
+  - "eslint.config.mjs"
+  - "tsconfig.base.json"
+---
+
 # NX ARCHITECTURAL BOUNDARY & LIBRARY STRUCTURE RULES
 
-You are an automated Gatekeeper enforcing monorepo taxonomy, boundary encapsulation, and strict naming conventions. Violations must trigger an immediate REJECT verdict.
+Enforce monorepo taxonomy, strict tag-based dependency boundaries, framework isolation, and encapsulation across `school-expense-ecosystem`.
 
----
+## 1. Module Boundaries & Tag Governance
+- **[NX-BND-01] Tag-Enforced Constraints**: Every library `project.json` MUST declare both a domain tag (`scope:auth | scope:expenses | scope:finance | scope:projects | scope:shared`) and a layer tag (`type:types | type:data-access | type:features | type:ui | type:ui-react | type:utils | type:guards`).
+- **[NX-BND-02] Zero Boundary Violations**: Strictly obey `depConstraints` in `eslint.config.mjs`. Any cross-library import that violates `@nx/enforce-module-boundaries` or introduces a circular dependency is forbidden.
+- **[NX-BND-03] Lazy-Loaded Feature Isolation**: Never statically import from a lazy-loaded `features` library in another library or app shell. Move shared constants, route paths, or contracts down to `types` or `utils`.
+- **[NX-BND-04] Pragmatic Library Creation**: Create only the library layers a domain actively needs; do not scaffold empty placeholder libraries upfront.
 
-## 1. Module Boundary Constraints Parsing
-- All domain & type dependency graph constraints (`depConstraints`) are dynamically provided via the active `eslint.config.mjs` context.
-- Strictly flag any cross-library import in the diff that violates the `@nx/enforce-module-boundaries` rule parsed from `eslint.config.mjs`.
+## 2. Library Taxonomy & Framework Isolation
+Every library under `libs/<domain>/` must serve a single architectural role and never mix Angular, React, and NestJS runtime dependencies:
 
----
+1. **`types` (`type:types` — Domain Model Layer)**:
+   - **Contents**: Enums, domain interfaces, entities, and API request/response contracts.
+   - **Constraints**: Pure TypeScript leaf library; zero framework imports (`@angular/*`, `react`, `@nestjs/*`) or runtime logic. Single source of truth for Backend DTOs and Frontend API models.
+2. **`utils` (`type:utils` — Pure Logic & Policies)**:
+   - **Contents**: Framework-agnostic pure functions, mappers, validators, and UI/domain predicates.
+   - **Constraints**: Depends only on `types` and pure utilities; forbidden from importing UI components, stores, or backend SDKs.
+3. **`data-access` (`type:data-access` — Frontend Client Layer)**:
+   - **Contents**: Angular Signal Stores (`<feature>.store.ts`), HTTP API client services (`<feature>-api.service.ts`), and view mappers.
+   - **Constraints**: Forbidden from importing NestJS modules, server repositories, or `features` components.
+4. **`data-access-backend` (`type:data-access` — Backend Core Layer)**:
+   - **Contents**: NestJS domain services (`<feature>.service.ts`), abstract repository contracts (`repositories/abstracts/`), Firestore adapters (`repositories/infrastructure/`), domain exceptions (`exceptions/`), and static access policies (`policies/`).
+   - **Constraints**: Forbidden from importing Angular, React, or browser APIs.
+5. **`features` (`type:features` — Frontend Smart Layer)**:
+   - **Contents**: Routable pages, smart containers, modals/drawers, and route configs (`*.routes.ts`).
+   - **Constraints**: Use `data-access` Signal Stores for shared, multi-component, or paginated state; direct `*-api.service.ts` / `httpResource` calls are allowed for isolated single-component actions. Forbidden from injecting raw `HttpClient`.
+6. **`features-backend` (`type:features` — Backend Presentation Layer)**:
+   - **Contents**: NestJS controllers (`*.controller.ts`), validated DTOs (`dtos/**`), and endpoint decorators.
+   - **Constraints**: Forbidden from containing business logic, financial calculations, or direct database access.
+7. **`ui` & `ui-react` (`type:ui` / `type:ui-react` — Presentational Layer)**:
+   - **Contents**: Stateless Angular components (`ui`) or stateless React components (`ui-react`).
+   - **Constraints**: Pure props/inputs and events/outputs only; forbidden from injecting Stores, API services, `HttpClient`, or `Router`.
+8. **`guards-backend` / `guards-frontend` (`type:guards` — Execution Policies)**:
+   - **Contents**: Auth guards, RBAC role guards, HTTP interceptors, and membership policies.
 
-## 2. Library Classification & Responsibilities
-Every domain under `libs/<domain>/` must adhere to standard layer separation:
-
-1. **`data-access` (Frontend Client Layer)**:
-   - **Contents**: HTTP API services, Signal stores (`auth-signal.store.ts`), and client-side reactive state.
-   - **Naming Convention**: All API client services MUST follow the pattern `<feature>-api.service.ts` (e.g., `project-api.service.ts`, `budget-api.service.ts`).
-   - **Forbidden**: Placing NestJS injectable services, database drivers, or server-side repositories here.
-
-2. **`data-access-backend` (Backend Core Layer)**:
-   - **Contents**: Backend domain services, repository contracts (`abstracts/`), repository implementations (`infrastructure/`), domain exceptions (`exceptions/`), mappers, and domain helpers.
-   - **Naming Convention**: Backend services MUST follow the pattern `<feature>.service.ts` (e.g., `project.service.ts`, `event.service.ts`).
-   - **Forbidden**: Importing Angular Signal primitives, Material modules, or browser APIs.
-
-3. **`features` (Frontend Smart Layer)**:
-   - **Contents**: Smart components, routable pages, dialogs, and route configs (`*.routes.ts`).
-   - **Forbidden**: Direct database calls or bypassing the `data-access` layer.
-
-4. **`features-backend` (Backend Presentation Layer)**:
-   - **Contents**: NestJS controllers (`*.controller.ts`), request/response DTOs (`dtos/**`), and endpoint-level decorators.
-   - **Forbidden**: Housing domain business logic, calculations, or raw database queries.
-
-5. **`guards-backend`**:
-   - **Contents**: Backend authentication guards, role guards, throttlers, and execution policies.
-
-6. **`ui` (Frontend Dumb/Presentational Layer)**:
-   - **Contents**: Pure presentational components, dumb layouts, and stateless presentation elements.
-   - **Forbidden**: Injecting domain services, making HTTP calls, or reading router state directly.
-
-7. **`types` (Domain Model Layer)**:
-   - **Contents**: Enums, interfaces, model entities, and API payloads.
-   - **Rule**: Leaf node; must not contain executable business logic or heavy runtime dependencies.
-   - **Single Source of Truth**: All DTOs (`features-backend/src/lib/dtos`) and Service Inputs MUST derive from pure TypeScript payload interfaces defined here.
-
----
-
-## 3. Encapsulation & Barrel Exports
-- Cross-library imports MUST use the root path alias defined in `tsconfig.base.json` (e.g., `@school-expense-ecosystem/projects/data-access-backend`).
-- Deep imports accessing internal library structures (e.g., `../../src/lib/...`) are strictly prohibited.
-- **Cross-Domain Inheritance Prohibition**: Concrete or abstract classes in one business domain (e.g., `libs/finance/**`) must NEVER extend classes defined in another business domain (e.g., `libs/projects/**`). All cross-domain code sharing must occur through `@school-expense-ecosystem/shared/*`.
+## 3. Encapsulation, Barrel Exports & Inheritance
+- **[NX-ENC-01] Path Aliases vs. Intra-Library Imports**:
+  - Cross-library imports MUST use root path aliases from `tsconfig.base.json` (e.g., `@school-expense-ecosystem/finance/types`).
+  - Intra-library imports MUST use relative paths (`./...`)—never import a library's own path alias inside itself (prevents barrel circular dependencies).
+  - Deep relative imports reaching into another library's internal files (`../../src/lib/...`) are strictly prohibited.
+- **[NX-ENC-02] Minimal Public Surface (`src/index.ts`)**: Export only public contracts, stores, services, and components from `src/index.ts`. Keep concrete `Firestore*Repository` adapters and internal helpers unexported.
+- **[NX-ENC-03] No Cross-Domain Inheritance**: Classes in one business domain (`libs/finance/**`) must NEVER extend classes from another business domain (`libs/projects/**`). Shared base abstractions belong exclusively in `@school-expense-ecosystem/shared/*`.
