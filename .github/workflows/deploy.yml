@@ -1,4 +1,4 @@
-﻿name: Continuous Deployment to Firebase
+﻿name: Deploy Frontends to Firebase
 
 on:
   push:
@@ -7,13 +7,18 @@ on:
     paths-ignore:
       - 'CHANGELOG.md'
       - 'package.json'
+  # Allow manual frontend redeploys when needed (e.g., after updating secrets)
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+  # Required so nrwl/nx-set-shas can query previous successful runs of this workflow
+  actions: read
 
 jobs:
   build-and-deploy:
-    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+    # Guard against null head_commit when triggered via workflow_dispatch
+    if: "github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip ci]')"
     runs-on: ubuntu-latest
 
     steps:
@@ -21,7 +26,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          token: ${{ secrets.ADMIN_RELEASE_TOKEN }}
 
       - name: Enable Corepack
         run: corepack enable
@@ -43,6 +47,7 @@ jobs:
 
       - name: Deploy Affected Applications Only
         env:
-          NODE_OPTIONS: "--max-old-space-size=6144"
+          NODE_OPTIONS: '--max-old-space-size=6144'
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
-        run: yarn nx affected -t deploy
+        # Exclude backend because NestJS is deployed via deploy-backend.yml to Render
+        run: yarn nx affected -t deploy --exclude=backend

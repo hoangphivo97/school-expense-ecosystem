@@ -12,7 +12,7 @@ import { appCheckInterceptor, authInterceptor } from '@school-expense-ecosystem/
 import { MatDialogModule } from '@angular/material/dialog';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { environment } from './environments/environment';
-import { API_BASE_URL, HTTP_ERROR_DELEGATE } from '@school-expense-ecosystem/shared/tokens';
+import { API_BASE_URL, HTTP_ERROR_DELEGATE, provideServerWarmup } from '@school-expense-ecosystem/shared/tokens';
 import { ErrorModalService } from '@school-expense-ecosystem/shared/ui';
 import { DialogError } from '@school-expense-ecosystem/shared/types';
 import { provideAppCheck, initializeAppCheck, ReCaptchaV3Provider } from '@angular/fire/app-check';
@@ -21,10 +21,15 @@ import { errorInterceptor } from '@school-expense-ecosystem/shared/guards-fronte
 import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
 import { AuthService } from '@school-expense-ecosystem/auth/data-access';
 import { AuthSignalStore } from '@school-expense-ecosystem/shared/data-access';
+import { ServerWarmupDialogService } from './services/server-warmup-dialog/server-warmup-dialog';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     { provide: API_BASE_URL, useValue: environment.apiUrl },
+    provideServerWarmup({
+      enabled: environment.enableServerWarmup,
+      apiUrl: environment.apiUrl,
+    }),
     {
       provide: HTTP_ERROR_DELEGATE,
       useFactory: (errorModalService: ErrorModalService) => {
@@ -55,12 +60,17 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(
       withInterceptors([authInterceptor, appCheckInterceptor, errorInterceptor])),
     provideStore(),
+    provideAppInitializer(() => {
+      inject(ServerWarmupDialogService).init();
+    }),
     provideAppInitializer(async () => {
       const authService = inject(AuthService);
       const authStore = inject(AuthSignalStore);
 
       try {
-        await authService.restoreOrRefreshSession();
+        await authService.restoreOrRefreshSession({
+          onRetry: () => window.location.reload(),
+        });
       } catch {
         authStore.updateAuthState(null, null);
       }

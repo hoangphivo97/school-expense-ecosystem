@@ -17,10 +17,11 @@ import {
   switchMap,
   take,
   throwError,
+  TimeoutError,
 } from 'rxjs';
 import { AuthService } from '@school-expense-ecosystem/auth/data-access';
 import { AuthSignalStore } from '@school-expense-ecosystem/shared/data-access';
-import { HTTP_ERROR_DELEGATE } from '@school-expense-ecosystem/shared/tokens';
+import { HTTP_ERROR_DELEGATE, SKIP_AUTH_HEADER, SKIP_GLOBAL_UI } from '@school-expense-ecosystem/shared/tokens';
 import {
   DialogError,
   ErrorResponse,
@@ -50,6 +51,13 @@ export const authInterceptor: HttpInterceptorFn = (
   const authStore = inject(AuthSignalStore);
   const notify = inject(NotificationService);
 
+  const skipAuthHeader = req.context.get(SKIP_AUTH_HEADER);
+  const skipGlobalUi = req.context.get(SKIP_GLOBAL_UI);
+
+  if (skipAuthHeader && skipGlobalUi) {
+    return next(req);
+  }
+
   const showErrorModal = inject(HTTP_ERROR_DELEGATE, {
     optional: true,
   }) as ErrorModalDelegate | null;
@@ -65,23 +73,36 @@ export const authInterceptor: HttpInterceptorFn = (
   })();
 
   const clonedReq =
-    nestJsToken && !isGitHubRequest
+    nestJsToken && !isGitHubRequest && !skipAuthHeader
       ? req.clone({ setHeaders: { Authorization: `Bearer ${nestJsToken}` } })
       : req;
 
   return next(clonedReq).pipe(
     catchError((err: HttpErrorResponse) => {
+      if (skipGlobalUi) {
+        return throwError(() => err);
+      }
+
       switch (err.status) {
         case 403:
           return handle403Error(err, authStore, router, notify);
         case 401:
-          return handle401Error(err, req, next, auth, router, authStore, notify, showErrorModal);
+          return skipAuthHeader
+            ? throwError(() => err)
+            : handle401Error(err, req, next, auth, router, authStore, notify, showErrorModal);
         default:
           return throwError(() => err);
       }
     })
   );
 };
+
+function isTransientRefreshFailure(err: unknown): boolean {
+  return (
+    err instanceof TimeoutError ||
+    (err instanceof HttpErrorResponse && (err.status === 0 || err.status >= 500))
+  );
+}
 
 function handle403Error(
   err: HttpErrorResponse,
@@ -227,10 +248,18 @@ function handle401Error(
   isRefreshing = true;
   refreshTokenState$.next({ status: 'refreshing' });
 
-  return from(auth.restoreOrRefreshSession()).pipe(
-    catchError((refreshErr) => {
+  return from(
+    auth.restoreOrRefreshSession({
+      onRetry: () => window.location.reload(),
+    })
+  ).pipe(
+    catchError((refreshErr: unknown) => {
       isRefreshing = false;
       refreshTokenState$.next({ status: 'failed', error: refreshErr });
+      // Keep Firebase session intact on cold-start timeouts or transient backend errors
+      if (isTransientRefreshFailure(refreshErr)) {
+        return throwError(() => refreshErr);
+      }
       return handleSessionExpired(
         refreshErr,
         isOnboardingRequest,

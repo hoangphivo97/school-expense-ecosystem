@@ -1,13 +1,17 @@
 import { inject } from '@angular/core';
 import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { catchError, throwError } from 'rxjs';
-import { HTTP_ERROR_DELEGATE } from '@school-expense-ecosystem/shared/tokens';
+import { HTTP_ERROR_DELEGATE, SKIP_GLOBAL_UI } from '@school-expense-ecosystem/shared/tokens';
 import { DialogError, ErrorResponse } from '@school-expense-ecosystem/shared/types';
 import { NotificationService } from '@school-expense-ecosystem/shared/utils-frontend';
 
 type ErrorModalDelegate = (payload: DialogError) => void;
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
+  if (req.context.get(SKIP_GLOBAL_UI)) {
+    return next(req);
+  }
+
   const notify = inject(NotificationService);
   const showErrorModal = inject(HTTP_ERROR_DELEGATE, { optional: true }) as ErrorModalDelegate | null;
 

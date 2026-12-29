@@ -1,22 +1,57 @@
 import { INestApplication, Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
-import { onRequest } from 'firebase-functions/v2/https';
 import { GlobalExceptionFilter } from './filters/global-exception.filter';
 
-let cachedServer: (req: unknown, res: unknown) => void;
+interface HealthResponse {
+  status(code: number): { json(body: Record<string, string>): void };
+}
 
-function configureNestApp(app: INestApplication) {
+function getAllowedCorsOrigins(): string[] {
+  const defaultOrigins = [
+    'https://expense-tracker-web-app-7c1d1.web.app',
+    'https://expense-tracker-web-app-7c1d1.firebaseapp.com',
+    'https://expense-tracker-remote-react.firebaseapp.com',
+    'http://localhost:4200',
+  ];
+
+  const raw = process.env['CORS_ORIGINS'];
+  if (!raw) {
+    return defaultOrigins;
+  }
+
+  const parsed = raw
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  return parsed.length > 0 ? parsed : defaultOrigins;
+}
+
+function registerHealthProbe(app: INestApplication): void {
+  const httpAdapter = app.getHttpAdapter();
+  // Register before Nest init so it runs ahead of global guards (Throttler, AppCheck, JWT, DemoSandbox)
+  httpAdapter.get('/api/health', (_req: unknown, res: HealthResponse) => {
+    res.status(200).json({
+      status: 'ok',
+      timestamp: new Date().toISOString(),
+    });
+  });
+}
+
+function configureNestApp(app: NestExpressApplication): void {
+  // Trust Render's reverse proxy so rate limiting reads the real client IP
+  app.set('trust proxy', 1);
+
   app.enableCors({
-    origin: true,
+    origin: getAllowedCorsOrigins(),
     credentials: true,
     maxAge: 86400,
   });
 
-  const globalPrefix = 'api';
-  app.setGlobalPrefix(globalPrefix);
+  app.setGlobalPrefix('api');
   app.useGlobalFilters(new GlobalExceptionFilter());
-
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -24,47 +59,23 @@ function configureNestApp(app: INestApplication) {
       transform: true,
     })
   );
+  app.enableShutdownHooks();
+
+  registerHealthProbe(app);
 }
 
-async function bootstrapServer() {
-  if (!cachedServer) {
-    const app = await NestFactory.create(AppModule);
+async function bootstrap(): Promise<void> {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  configureNestApp(app);
 
-    configureNestApp(app);
-    await app.init();
+  // Render injects PORT dynamically; bind 0.0.0.0 to accept external container traffic
+  const port = Number(process.env['PORT'] ?? 3000);
+  await app.listen(port, '0.0.0.0');
 
-    cachedServer = app.getHttpAdapter().getInstance();
-  }
-  return cachedServer;
+  Logger.log(`Backend listening on http://0.0.0.0:${port}/api`);
 }
 
-
-export const api = onRequest(
-  {
-    region: 'us-central1',
-    memory: '1GiB',
-    minInstances: 0
-  },
-  async (req, res) => {
-    const server = await bootstrapServer();
-    if (server) {
-      server(req, res);
-    } else {
-      res.status(500).send('Server initialization failed');
-    }
-  }
-);
-
-if (process.env.NODE_ENV === 'development') {
-  async function bootstrapLocal() {
-    const app = await NestFactory.create(AppModule);
-    configureNestApp(app);
-
-    const port = process.env.PORT || 3000;
-    await app.listen(port);
-
-    Logger.log(`🔥 [Enterprise] Pháo đài Backend đang mở cổng tại: http://localhost:${port}/api`);
-  }
-
-  bootstrapLocal();
-}
+bootstrap().catch((err: unknown) => {
+  Logger.error('Failed to bootstrap backend server', err);
+  process.exit(1);
+});
